@@ -1,5 +1,6 @@
 import type { AppState, CalendarEvent, CaseBrief, Flashcard, Song, EarnedPoint, Evaluation, EvaluationType, Habit, ScheduleClass, ScheduleClassType, ScheduleRange, Settings, StudyNote, Tag, Task } from '../types';
 import { isThemeId } from '../data/temas';
+import { normalizeHomeLayout } from '../utils/homeLayout';
 import { LAW_CAREER, upgradeCourse } from '../utils/courses';
 
 export const getDefaultState = (frases: string[] = []): AppState => ({
@@ -27,6 +28,7 @@ export const getDefaultState = (frases: string[] = []): AppState => ({
     dailyTheme: false,
     reminders: false,
     effects: true,
+    homeLayout: normalizeHomeLayout(null),
     selectedCiclo: null,
     gradingScaleMax: 20,
     passingGrade: 11,
@@ -155,7 +157,7 @@ export function normalizeSettings(value: unknown): Settings {
   const career = typeof value.career === 'string' ? value.career.slice(0, 80) : studiedLaw ? LAW_CAREER : '';
   const legalTools = typeof value.legalTools === 'boolean' ? value.legalTools : studiedLaw;
   const name = typeof value.name === 'string' ? value.name.slice(0, 40) : '';
-  return { name, career, legalTools, darkMode, theme, autoSeason, dailyTheme, reminders, effects, selectedCiclo, gradingScaleMax, passingGrade };
+  return { name, career, legalTools, darkMode, theme, autoSeason, dailyTheme, reminders, effects, homeLayout: normalizeHomeLayout(value.homeLayout), selectedCiclo, gradingScaleMax, passingGrade };
 }
 
 function isEvaluationType(value: unknown): value is EvaluationType {

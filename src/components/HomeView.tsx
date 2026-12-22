@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
-import { ArrowRight, CalendarDays, Check, Clock3, ClipboardList, Download, GraduationCap, Heart, Layers, Palette, Pause, Play, Plus, Sprout, X } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ArrowRight, CalendarDays, Check, Clock3, ClipboardList, Download, GraduationCap, Heart, Layers, LayoutDashboard, Palette, Pause, Play, Plus, Sprout, X } from 'lucide-react';
 import type { NavTab } from '../types';
 import { useApp, useAppActions } from '../context/AppContext';
 import CampusScene from './CampusScene';
 import { getLocucion } from '../data/locuciones';
+import HomeCustomizer from './HomeCustomizer';
+import { HOME_BLOCKS, type HomeBlock } from '../utils/homeLayout';
 import HabitMark from './HabitMark';
 import { getTecnica } from '../data/tecnicas';
 import { getEmblem } from '../utils/career';
@@ -29,7 +31,8 @@ interface HomeViewProps {
 
 export default function HomeView({ onNavigate, onReviewCards, player, showInstallCard, onInstall, onDismissInstallCard }: HomeViewProps) {
   const { state, activeTheme } = useApp();
-  const { toggleTask, toggleHabitToday } = useAppActions();
+  const { toggleTask, toggleHabitToday, updateSettings } = useAppActions();
+  const [customizing, setCustomizing] = useState(false);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
@@ -58,7 +61,7 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
   const nextDeadline = deadlines.find((deadline) => deadline.date >= today);
   const nextDays = nextDeadline ? getDaysUntil(nextDeadline.date, today) : 14;
   const dueCards = state.flashcards.filter((card) => card.due <= today).length;
-  const { name, career, legalTools } = state.settings;
+  const { name, career, legalTools, homeLayout: layout } = state.settings;
   const locucion = getLocucion(today);
   const tecnica = getTecnica(today);
   const daily = legalTools
@@ -83,64 +86,9 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
     return { iso, label: new Intl.DateTimeFormat('es-PE', { weekday: 'short' }).format(date).replace(/\./g, '').toLowerCase(), done: taskDone + habitDone, total: state.tasks.filter((task) => task.dueDate === iso).length + state.habits.length };
   });
 
-  return (
-    <div className="animate-fade-in">
-      <header className="home-hero mb-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="flex flex-col justify-center p-6 sm:p-9">
-          <p className="outlook-soft text-sm">{dateLabel}</p>
-          <h1 className="mt-2">{getGreetingInLima()}{name && `, ${name}`}</h1>
-          <p className="mt-4 max-w-md text-base leading-relaxed">
-            {nextDeadline
-              ? <>{getDueLabel(nextDays)} tienes <strong className="font-semibold">{nextDeadline.title}</strong>.</>
-              : 'No tienes fechas próximas. Hoy el tiempo es tuyo.'}
-          </p>
-          {lateCount > 0 && (
-            <p className="outlook-late mt-1 text-sm font-medium">
-              {lateCount === 1 ? 'Hay 1 tarea atrasada.' : `Hay ${lateCount} tareas atrasadas.`}
-            </p>
-          )}
-          {todayTotal > 0 && (
-            <p className="outlook-soft mt-1 text-sm">
-              {todayDone === todayTotal ? 'Completaste todo lo de hoy: el campus está encendido.' : `Llevas ${todayDone} de ${todayTotal} por hoy. Cada avance enciende ventanas.`}
-            </p>
-          )}
-          <div className="mt-6 flex flex-wrap gap-2">
-            <button type="button" className="btn-night is-lit" onClick={() => onNavigate('tareas')}>Ver mis plazos</button>
-            {dueCards > 0 && (
-              <button type="button" className="btn-night" onClick={onReviewCards}>
-                <Layers size={16} aria-hidden="true" /> {dueCards === 1 ? 'Repasar 1 tarjeta' : `Repasar ${dueCards} tarjetas`}
-              </button>
-            )}
-            <button type="button" className="btn-night" onClick={() => onNavigate('ajustes')}>
-              <Palette size={16} aria-hidden="true" /> Cambiar tema
-            </button>
-          </div>
-        </div>
-        <CampusScene days={nextDays} theme={activeTheme} emblem={getEmblem(career)} progress={todayTotal ? todayDone / todayTotal : 0} />
-      </header>
-
-      {showInstallCard && (
-        <aside className="card mb-5 flex flex-wrap items-center justify-between gap-4 bg-primary-soft !p-4">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface text-primary">
-              <Download size={18} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Lleva tu espacio contigo</h2>
-              <p className="mt-1 text-xs text-muted">Instala JurisPlanner para abrirlo desde tu pantalla de inicio.</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button type="button" className="btn-primary !px-4 !py-2 text-sm" onClick={onInstall}>Instalar app</button>
-            <button type="button" className="grid h-9 w-9 place-items-center rounded-full text-muted hover-surface" onClick={onDismissInstallCard} aria-label="Cerrar aviso de instalación">
-              <X size={17} aria-hidden="true" />
-            </button>
-          </div>
-        </aside>
-      )}
-
-      {nextClass && nextClassCourse && (
-        <section className="card mb-5 flex items-center gap-4" style={getCourseColorStyle(nextClassCourse.color, nextClassCourse.id)}>
+  const blocks: Record<HomeBlock, ReactNode> = {
+    clase: nextClass && nextClassCourse && (
+        <section className="card flex items-center gap-4" style={getCourseColorStyle(nextClassCourse.color, nextClassCourse.id)}>
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/40">
             <Clock3 size={21} aria-hidden="true" />
           </span>
@@ -154,36 +102,9 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
             </p>
           </div>
         </section>
-      )}
-
-      {!hasData ? (
-        <div className="grid gap-5 lg:grid-cols-12">
-          <section className="card sm:!p-7 lg:col-span-7">
-            <h2 className="text-3xl text-ink">Empieza hoy</h2>
-            <p className="mt-2 text-sm text-muted">Elige por dónde quieres empezar.</p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {[
-                { label: 'Añadir tarea', tab: 'tareas' as const, icon: Plus },
-                { label: 'Preparar un examen', tab: 'estudio' as const, icon: GraduationCap },
-                { label: 'Crear hábito', tab: 'habitos' as const, icon: Sprout },
-                { label: 'Ver mi semana', tab: 'semana' as const, icon: CalendarDays },
-              ].map((shortcut) => (
-                <button type="button" key={shortcut.tab} onClick={() => onNavigate(shortcut.tab)} className="flex items-center justify-between gap-3 rounded-2xl border border-token bg-soft px-4 py-5 text-left transition-colors hover-surface">
-                  <span className="text-sm font-medium text-ink">{shortcut.label}</span>
-                  <shortcut.icon size={18} className="shrink-0 text-primary" aria-hidden="true" />
-                </button>
-              ))}
-            </div>
-          </section>
-          <section className="card flex flex-col justify-center bg-surface-2 sm:!p-7 lg:col-span-5">
-            {daily}
-          </section>
-        </div>
-      ) : (
-      <>
-      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
-        {(state.tasks.length > 0 || deadlines.length > 0) && (
-        <section className="card flex flex-col lg:col-span-7">
+    ),
+    plazos: (state.tasks.length > 0 || deadlines.length > 0) && (
+        <section className="card flex flex-col">
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
               <h2 className="text-2xl text-ink">Próximos plazos</h2>
@@ -248,11 +169,9 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
             </div>
           )}
         </section>
-        )}
-
-        <div className="flex flex-col gap-5 lg:col-span-5">
-          {state.habits.length > 0 && (
-          <section className="card bg-primary-soft">
+    ),
+    racha: state.habits.length > 0 && (
+        <section className="card flex flex-col justify-center bg-primary-soft">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-2xl text-ink">Racha actual</h2>
               <p className="flex items-baseline gap-2 text-ink">
@@ -275,14 +194,10 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
               <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${habitProgress}%` }} />
             </div>
           </section>
-          )}
-          <section className="card flex flex-1 flex-col justify-center sm:!p-7">
-            {daily}
-          </section>
-        </div>
-
-        {state.habits.length > 0 && (
-        <section className="card flex flex-col lg:col-span-7">
+    ),
+    consejo: <section className="card flex flex-col justify-center sm:!p-7">{daily}</section>,
+    habitos: state.habits.length > 0 && (
+        <section className="card flex flex-col">
           <div className="mb-5 flex items-center justify-between gap-3">
             <div>
               <p className="section-eyebrow">Pequeños pasos</p>
@@ -321,10 +236,9 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
             </div>
           )}
         </section>
-        )}
-
-        {phrase && (
-        <section className="card flex min-h-56 flex-col justify-between bg-surface-2 lg:col-span-5">
+    ),
+    frase: phrase && (
+        <section className="card flex min-h-56 flex-col justify-between bg-surface-2">
           <div>
             <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-2xl bg-surface/80 text-primary">
               <Heart size={20} strokeWidth={1.5} aria-hidden="true" />
@@ -340,11 +254,9 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
             {phrase ? 'Editar frases' : 'Añadir una frase'} <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </section>
-        )}
-      </div>
-
-      {(state.tasks.length > 0 || state.habits.length > 0) && (
-      <section className="card mt-5">
+    ),
+    semana: (state.tasks.length > 0 || state.habits.length > 0) && (
+        <section className="card">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <p className="section-eyebrow">Vista semanal</p>
@@ -364,11 +276,9 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
           ))}
         </div>
       </section>
-      )}
-      </>
-      )}
-
-      <section className="card mt-5 flex flex-wrap items-center gap-4">
+    ),
+    musica: (
+        <section className="card flex flex-wrap items-center gap-4">
         <button type="button" className="btn-primary grid h-14 w-14 shrink-0 place-items-center !rounded-full !p-0" onClick={() => (player.current ? player.toggle() : player.play(music))} aria-label={`${player.playing ? 'Pausar' : 'Reproducir'} ${music.titulo}`}>
           {player.playing ? <Pause size={22} aria-hidden="true" /> : <Play size={22} aria-hidden="true" />}
         </button>
@@ -378,6 +288,105 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
         </div>
         <button type="button" className="btn-secondary text-sm" onClick={() => onNavigate('canciones')}>Abrir tu música</button>
       </section>
+    ),
+  };
+
+  const isWide = (id: HomeBlock) => HOME_BLOCKS.some((block) => block.id === id && block.wide);
+  const visibleBlocks = layout.order.filter((id) => !layout.hidden.includes(id) && blocks[id]);
+  const halves = visibleBlocks.filter((id) => !isWide(id));
+  /** Si los bloques de media fila son impares, el último ocupa la fila entera para no dejar un hueco. */
+  const loneBlock = halves.length % 2 ? halves[halves.length - 1] : undefined;
+
+  return (
+    <div className="animate-fade-in">
+      <header className="home-hero mb-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="flex flex-col justify-center p-6 sm:p-9">
+          <p className="outlook-soft text-sm">{dateLabel}</p>
+          <h1 className="mt-2">{getGreetingInLima()}{name && `, ${name}`}</h1>
+          <p className="mt-4 max-w-md text-base leading-relaxed">
+            {nextDeadline
+              ? <>{getDueLabel(nextDays)} tienes <strong className="font-semibold">{nextDeadline.title}</strong>.</>
+              : 'No tienes fechas próximas. Hoy el tiempo es tuyo.'}
+          </p>
+          {lateCount > 0 && (
+            <p className="outlook-late mt-1 text-sm font-medium">
+              {lateCount === 1 ? 'Hay 1 tarea atrasada.' : `Hay ${lateCount} tareas atrasadas.`}
+            </p>
+          )}
+          {todayTotal > 0 && (
+            <p className="outlook-soft mt-1 text-sm">
+              {todayDone === todayTotal ? 'Completaste todo lo de hoy: el campus está encendido.' : `Llevas ${todayDone} de ${todayTotal} por hoy. Cada avance enciende ventanas.`}
+            </p>
+          )}
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button type="button" className="btn-night is-lit" onClick={() => onNavigate('tareas')}>Ver mis plazos</button>
+            {dueCards > 0 && (
+              <button type="button" className="btn-night" onClick={onReviewCards}>
+                <Layers size={16} aria-hidden="true" /> {dueCards === 1 ? 'Repasar 1 tarjeta' : `Repasar ${dueCards} tarjetas`}
+              </button>
+            )}
+            <button type="button" className="btn-night" onClick={() => onNavigate('ajustes')}>
+              <Palette size={16} aria-hidden="true" /> Cambiar tema
+            </button>
+            {hasData && <button type="button" className="btn-night" aria-expanded={customizing} onClick={() => setCustomizing((value) => !value)}><LayoutDashboard size={16} aria-hidden="true" /> Personalizar</button>}
+          </div>
+        </div>
+        <CampusScene days={nextDays} theme={activeTheme} emblem={getEmblem(career)} progress={todayTotal ? todayDone / todayTotal : 0} />
+      </header>
+
+      {showInstallCard && (
+        <aside className="card mb-5 flex flex-wrap items-center justify-between gap-4 bg-primary-soft !p-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface text-primary">
+              <Download size={18} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-ink">Lleva tu espacio contigo</h2>
+              <p className="mt-1 text-xs text-muted">Instala JurisPlanner para abrirlo desde tu pantalla de inicio.</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn-primary !px-4 !py-2 text-sm" onClick={onInstall}>Instalar app</button>
+            <button type="button" className="grid h-9 w-9 place-items-center rounded-full text-muted hover-surface" onClick={onDismissInstallCard} aria-label="Cerrar aviso de instalación">
+              <X size={17} aria-hidden="true" />
+            </button>
+          </div>
+        </aside>
+      )}
+
+      {customizing && hasData && <HomeCustomizer layout={layout} onChange={(homeLayout) => updateSettings({ homeLayout })} onClose={() => setCustomizing(false)} />}
+
+      {!hasData ? (
+        <div className="grid gap-5 lg:grid-cols-12">
+          <section className="card sm:!p-7 lg:col-span-7">
+            <h2 className="text-3xl text-ink">Empieza hoy</h2>
+            <p className="mt-2 text-sm text-muted">Elige por dónde quieres empezar.</p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {[
+                { label: 'Añadir tarea', tab: 'tareas' as const, icon: Plus },
+                { label: 'Preparar un examen', tab: 'estudio' as const, icon: GraduationCap },
+                { label: 'Crear hábito', tab: 'habitos' as const, icon: Sprout },
+                { label: 'Ver mi semana', tab: 'semana' as const, icon: CalendarDays },
+              ].map((shortcut) => (
+                <button type="button" key={shortcut.tab} onClick={() => onNavigate(shortcut.tab)} className="flex items-center justify-between gap-3 rounded-2xl border border-token bg-soft px-4 py-5 text-left transition-colors hover-surface">
+                  <span className="text-sm font-medium text-ink">{shortcut.label}</span>
+                  <shortcut.icon size={18} className="shrink-0 text-primary" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="card flex flex-col justify-center bg-surface-2 sm:!p-7 lg:col-span-5">
+            {daily}
+          </section>
+        </div>
+      ) : (
+        <div className="home-blocks">
+          {visibleBlocks.map((id) => (
+            <div key={id} data-wide={isWide(id) || id === loneBlock}>{blocks[id]}</div>
+          ))}
+        </div>
+      )}
+      {!hasData && <div className="mt-5">{blocks.musica}</div>}
     </div>
   );
 }

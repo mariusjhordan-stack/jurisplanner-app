@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BookOpen,
   CalendarClock,
@@ -13,6 +13,7 @@ import {
   Menu,
   MoonStar,
   Music2,
+  Search,
   Settings2,
   Sprout,
   Timer,
@@ -22,12 +23,14 @@ import {
 } from 'lucide-react';
 import type { NavTab } from '../types';
 import { useApp } from '../context/AppContext';
+import QuickFinder from './QuickFinder';
 import { Equalizer } from './PlayerBar';
 
 interface NavBarProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   onCollapseChange: (collapsed: boolean) => void;
+  onOpenCards: () => void;
   playing: boolean;
 }
 
@@ -55,11 +58,26 @@ const NAV_GROUPS: { label: string; ids: NavTab[] }[] = [
   { label: 'Para ti', ids: ['habitos', 'canciones', 'ajustes'] },
 ];
 
-export default function NavBar({ activeTab, onTabChange, onCollapseChange, playing }: NavBarProps) {
+const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
+const allTabs = [...primaryTabs, ...additionalTabs];
+
+export default function NavBar({ activeTab, onTabChange, onCollapseChange, onOpenCards, playing }: NavBarProps) {
   const { name, career } = useApp().state.settings;
   const [collapsed, setCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const allTabs = [...primaryTabs, ...additionalTabs];
+  const [finderOpen, setFinderOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setFinderOpen((value) => !value);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const moreTabs = allTabs.filter((tab) => !primaryTabs.some((primary) => primary.id === tab.id));
   const moreIsActive = moreTabs.some((tab) => tab.id === activeTab);
 
@@ -75,6 +93,7 @@ export default function NavBar({ activeTab, onTabChange, onCollapseChange, playi
 
   return (
     <>
+      {finderOpen && <QuickFinder tabs={allTabs} onNavigate={onTabChange} onOpenCards={onOpenCards} onClose={() => setFinderOpen(false)} />}
       <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-token bg-surface/95 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
           {primaryTabs.map((tab) => (
@@ -129,6 +148,7 @@ export default function NavBar({ activeTab, onTabChange, onCollapseChange, playi
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
+            <button type="button" className="btn-secondary mb-3 flex min-h-12 w-full items-center gap-3 text-sm" onClick={() => { setMoreOpen(false); setFinderOpen(true); }}><Search size={18} aria-hidden="true" /> Buscar o crear una tarea</button>
             <div className="grid grid-cols-2 gap-2">
               {moreTabs.map((tab) => (
                 <button
@@ -190,6 +210,10 @@ export default function NavBar({ activeTab, onTabChange, onCollapseChange, playi
             </button>
           )}
         </div>
+
+        <button type="button" onClick={() => setFinderOpen(true)} aria-label="Buscar" title={`Buscar (${SHORTCUT})`} className={`-mt-3 mb-5 flex min-h-11 items-center gap-3 rounded-2xl bg-soft px-3 text-sm text-muted hover-surface ${collapsed ? 'justify-center' : ''}`}>
+          <Search size={18} aria-hidden="true" />{!collapsed && <><span className="flex-1 text-left">Buscar</span><span className="text-xs">{SHORTCUT}</span></>}
+        </button>
 
         <div className="-mx-2 min-h-0 flex-1 space-y-5 overflow-y-auto px-2">
           {navGroups.map((group) => (

@@ -150,12 +150,32 @@ function AppContent() {
       return;
     }
     // Si se cambia muy rápido de sección, el navegador salta la animación anterior.
-    document.startViewTransition(() => flushSync(change)).ready.catch(() => undefined);
+    const transition = document.startViewTransition(() => flushSync(change));
+    // Mientras arranca la animación, los toques caen en <html>: se entregan a lo que había debajo.
+    const root = document.documentElement;
+    const recoverClick = (event: MouseEvent) => {
+      if (event.target !== root) return;
+      const { clientX, clientY } = event;
+      transition.skipTransition();
+      void transition.finished.catch(() => undefined).then(() => {
+        const target = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('button, a, label, input, select, textarea');
+        target?.focus();
+        target?.click();
+      });
+    };
+    root.addEventListener('click', recoverClick);
+    transition.ready.catch(() => undefined);
+    void transition.finished.catch(() => undefined).then(() => root.removeEventListener('click', recoverClick));
   };
 
   const navigateToTab = (tab: NavTab) => {
     if (tab === 'semana') setWeekTargetDate(null);
     openTab(tab);
+  };
+
+  const openCards = () => {
+    setStudySection('cards');
+    openTab('estudio');
   };
 
   if (!appReady) {
@@ -188,10 +208,7 @@ function AppContent() {
       case 'inicio': return (
         <HomeView
           onNavigate={navigateToTab}
-          onReviewCards={() => {
-            setStudySection('cards');
-            openTab('estudio');
-          }}
+          onReviewCards={openCards}
           player={player}
           showInstallCard={androidChrome && Boolean(installPrompt) && !installCardDismissed}
           onInstall={() => void installApp()}
@@ -235,6 +252,7 @@ function AppContent() {
         onTabChange={navigateToTab}
         onCollapseChange={setNavCollapsed}
         playing={player.playing}
+        onOpenCards={openCards}
       />
 
       {/* Main content */}

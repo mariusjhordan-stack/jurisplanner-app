@@ -1,4 +1,5 @@
 import type { ThemeId } from './data/temas';
+import type { HomeLayout } from './utils/homeLayout';
 
 export interface Task {
   id: string;
@@ -129,6 +130,7 @@ export interface Settings {
   reminders: boolean;
   /** Nieve, pétalos y demás por toda la pantalla. */
   effects: boolean;
+  homeLayout: HomeLayout;
   selectedCiclo: number | null;
   gradingScaleMax: number;
   passingGrade: number;
