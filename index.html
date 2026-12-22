@@ -12,6 +12,18 @@
     <meta property="og:title" content="JurisPlanner" />
     <meta property="og:description" content="Tu planner para la universidad: cursos, notas, hábitos, plazos y música en un solo lugar." />
     <meta property="og:type" content="website" />
+    <script>
+      // Si justo se publicó una versión nueva y falta un archivo, recarga una sola vez.
+      addEventListener('error', function (event) {
+        var tag = event.target && event.target.tagName;
+        if ((tag !== 'SCRIPT' && tag !== 'LINK') || sessionStorage.getItem('jurisplanner-reload')) return;
+        sessionStorage.setItem('jurisplanner-reload', '1');
+        setTimeout(function () { location.reload(); }, 2500);
+      }, true);
+      addEventListener('load', function () {
+        setTimeout(function () { if (document.querySelector('main')) sessionStorage.removeItem('jurisplanner-reload'); }, 5000);
+      });
+    </script>
     <title>JurisPlanner 🌙</title>
   </head>
   <body>
