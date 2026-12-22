@@ -9,6 +9,8 @@ Un planner para estudiantes de cualquier carrera: tareas, horario, cursos, notas
 - Plazos con lunas que se llenan cuando se acerca la fecha.
 - Repaso espaciado con tarjetas y plan de estudio para exámenes.
 - Música en la app: catálogo de Audius, enlaces de YouTube, radios en vivo, tus archivos y sonidos sin conexión.
+- Tareas que se repiten, PDF y fotos por curso, y notas en PDF.
+- Acceso con Google y guardado en la nube, si configuras Supabase.
 - Conexión con Google Calendar, Outlook e iCloud mediante su dirección iCal.
 - Diez temas, varios de temporada, y portadas que cambian con la hora del día.
 - Herramientas opcionales de Derecho: fichas de casos, locuciones y cálculo de plazos hábiles en Perú (referencial).

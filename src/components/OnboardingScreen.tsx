@@ -5,12 +5,14 @@ import { parseBackup } from '../store/storage';
 import { getEmblem, isLawCareer } from '../utils/career';
 import { parseCourseList } from '../utils/courses';
 import { GRADING_PRESETS } from '../utils/grading';
+import type { CloudController } from '../hooks/useCloudSync';
+import GoogleButton from './GoogleButton';
 import CampusScene from './CampusScene';
 import ProfileFields, { type Profile } from './ProfileFields';
 
 const TITLES = ['Hazlo tuyo', 'Tus cursos', 'Tu estilo'];
 
-export default function OnboardingScreen() {
+export default function OnboardingScreen({ cloud }: { cloud: CloudController }) {
   const { activeTheme } = useApp();
   const { updateSettings, setOnboardingDone, addTags, replaceAppData } = useAppActions();
   const [step, setStep] = useState(0);
@@ -69,6 +71,9 @@ export default function OnboardingScreen() {
             <h2 ref={heading} tabIndex={-1} className="mt-1 text-2xl text-ink outline-none">{TITLES[step]}</h2>
           </div>
 
+          {step === 0 && cloud.status !== 'off' && (cloud.email
+            ? <p role="status" className="text-sm text-ink">Entraste con {cloud.email}. Tus datos se guardarán en la nube.</p>
+            : <GoogleButton onClick={() => { cloud.signInWithGoogle().catch(() => setError('No se pudo abrir Google. Revisa tu conexión.')); }} />)}
           {step === 0 && <ProfileFields value={profile} onChange={change} />}
 
           {step === 1 && (
@@ -103,7 +108,7 @@ export default function OnboardingScreen() {
             <button type={step === 2 ? 'submit' : 'button'} className={step === 2 ? 'btn-primary flex-1' : 'btn-secondary'} onClick={step === 2 ? undefined : finish}>Entrar a mi espacio</button>
           </div>
           <p className="text-sm leading-relaxed text-muted">
-            Todo es opcional y se guarda solo en este navegador.{' '}
+            Todo es opcional{cloud.email ? '' : ' y se guarda solo en este navegador'}.{' '}
             <button type="button" className="font-medium text-primary underline underline-offset-4" onClick={() => file.current?.click()}>Ya tengo una copia</button>
           </p>
           <input ref={file} type="file" accept="application/json,text/plain,.json,.txt" className="hidden" aria-label="Archivo de copia" onChange={(event) => void restore(event.currentTarget.files?.[0])} />

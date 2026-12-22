@@ -1,15 +1,18 @@
-import { useState, type FormEvent } from 'react';
-import { CirclePlus, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { CirclePlus, ListPlus, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
 import type { Tag } from '../types';
 import { COURSE_COLOR_PALETTE, getCourseColorStyle } from '../utils/courseColors';
 import { getLawCourses, LAW_CYCLES, parseCourseList } from '../utils/courses';
+import { getCourseFiles, type CourseFile } from '../utils/courseFiles';
+import CourseFiles from './CourseFiles';
 import EditDelete from './EditDelete';
 import EmptyScene from './EmptyScene';
 import PageHeader from './PageHeader';
 
 type Panel = { kind: 'course'; tag: Tag | null } | { kind: 'list' } | null;
 const MAX_CYCLE = 20;
+const countFiles = (count: number) => (count === 0 ? 'Añadir archivos' : count === 1 ? '1 archivo' : `${count} archivos`);
 
 export default function CoursesView() {
   const { state } = useApp();
@@ -24,6 +27,14 @@ export default function CoursesView() {
   const summary = visible.length
     ? `${selectedCiclo === null ? 'En total' : `Ciclo ${selectedCiclo}`}: ${visible.length} ${visible.length === 1 ? 'curso' : 'cursos'}${credits ? ` y ${credits} créditos` : ''}.`
     : 'Arma tu propio plan, sea cual sea tu carrera.';
+
+  const [files, setFiles] = useState<CourseFile[]>([]);
+  /** Curso cuyos archivos se ven; '' para los de cursos eliminados. */
+  const [openCourse, setOpenCourse] = useState<string | null>(null);
+  const loadFiles = useCallback(() => getCourseFiles().then(setFiles).catch((error: unknown) => console.error('No se pudieron leer los archivos.', error)), []);
+  useEffect(() => { void loadFiles(); }, [loadFiles]);
+  const orphans = files.filter((file) => !state.tags.some((tag) => tag.id === file.courseId));
+  const openTag = state.tags.find((tag) => tag.id === openCourse);
 
   const remove = (tag: Tag) => {
     const linked = [
@@ -78,6 +89,11 @@ export default function CoursesView() {
         }} />
       )}
 
+      {openCourse !== null && (
+        <CourseFiles title={openTag?.name ?? 'Archivos sin curso'} courseId={openTag?.id ?? null} files={openTag ? files.filter((file) => file.courseId === openTag.id) : orphans} onChange={loadFiles} onClose={() => setOpenCourse(null)} />
+      )}
+      {orphans.length > 0 && <button type="button" className="btn-secondary mb-5 inline-flex items-center gap-2 text-sm" onClick={() => setOpenCourse('')}><Paperclip size={15} aria-hidden="true" /> Archivos sin curso ({orphans.length})</button>}
+
       {personalTags.length > 0 && (
         <section className="mb-6">
           <h2 className="mb-3 text-lg text-ink">Etiquetas personales</h2>
@@ -103,6 +119,7 @@ export default function CoursesView() {
               </div>
               <h3>{tag.name}</h3>
               <div className="mt-auto pt-4 text-sm">
+                <button type="button" className="mb-1 inline-flex min-h-9 items-center gap-1.5 font-medium underline-offset-4 hover:underline" aria-label={`Archivos de ${tag.name}`} onClick={() => setOpenCourse(tag.id)}><Paperclip size={15} aria-hidden="true" /> {countFiles(files.filter((file) => file.courseId === tag.id).length)}</button>
                 {tag.credits != null && <p>{tag.credits} {tag.credits === 1 ? 'crédito' : 'créditos'}</p>}
                 {selectedCiclo === null && tag.cycle != null && <p>Ciclo {tag.cycle}</p>}
                 {tag.requirement && <p>Requiere {tag.requirement}</p>}

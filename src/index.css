@@ -720,3 +720,25 @@
 .choice-dialog::backdrop { background: color-mix(in srgb, var(--night) 55%, transparent); }
 /* La nieve pasa por detrás del video. */
 :root:has(.player-video) .ambience { z-index: 38; }
+
+.files-dialog { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+
+/* Hoja de notas para imprimir o guardar en PDF */
+.print-sheet { display: none; }
+@media print {
+  @page { margin: 18mm; }
+  :root:has(.print-sheet) body { background: #fff; }
+  :root:has(.print-sheet) body > :not(.print-sheet) { display: none !important; }
+  .print-sheet { display: block; color: #1c1c1c; font-size: 10.5pt; line-height: 1.45; }
+  .print-sheet header { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; padding-bottom: 12pt; border-bottom: 2pt solid #1c1c1c; }
+  .print-sheet h1 { font-size: 25pt; line-height: 1.1; }
+  .print-average { flex: none; text-align: right; }
+  .print-average strong { font-family: var(--font-serif, serif); font-size: 25pt; line-height: 1; }
+  .print-sheet section { margin-top: 18pt; break-inside: avoid; }
+  .print-sheet h2 { margin-bottom: 4pt; font-size: 14pt; }
+  .print-sheet table { width: 100%; border-collapse: collapse; }
+  .print-sheet th, .print-sheet td { padding: 4pt 0; border-bottom: 0.5pt solid #bbb; text-align: right; }
+  .print-sheet th:first-child, .print-sheet td:first-child { width: 55%; text-align: left; }
+  .print-total { margin-top: 5pt; text-align: right; }
+  .print-sheet footer { margin-top: 24pt; color: #666; font-size: 9pt; }
+}

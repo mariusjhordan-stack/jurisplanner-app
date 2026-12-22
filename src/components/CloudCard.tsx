@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Cloud, CloudOff } from 'lucide-react';
+import { emailLogin } from '../utils/cloud';
+import GoogleButton from './GoogleButton';
 import type { CloudController, CloudStatus } from '../hooks/useCloudSync';
 
 const STATUS_TEXT: Record<CloudStatus, string> = {
   off: 'Por ahora todo se guarda solo en este dispositivo.',
-  'signed-out': 'Entra con tu correo para tener tu espacio en todos tus dispositivos.',
+  'signed-out': 'Entra para tener tu espacio en todos tus dispositivos.',
   syncing: 'Guardando en la nube.',
   synced: 'Todo está guardado en la nube.',
   offline: 'Sin conexión. Se guardará en la nube cuando vuelva.',
@@ -55,6 +57,9 @@ export default function CloudCard({ cloud, onExport }: { cloud: CloudController;
       <p role="status" className="mt-2 text-sm leading-relaxed text-muted">{STATUS_TEXT[cloud.status]}</p>
 
       {cloud.status !== 'off' && !cloud.email && (
+        <div className="mt-4"><GoogleButton disabled={pending} onClick={() => void attempt(cloud.signInWithGoogle, 'No se pudo abrir Google. Revisa tu conexión.')} /></div>
+      )}
+      {cloud.status !== 'off' && !cloud.email && emailLogin && (
         <form onSubmit={submit} className="mt-4 space-y-3">
           <label className="block text-sm font-medium text-ink">
             Correo

@@ -9,6 +9,7 @@ import { clearAudio } from '../utils/audioStore';
 import DataCard from './DataCard';
 import { getToday } from '../utils/dates';
 import { GRADING_PRESETS } from '../utils/grading';
+import { clearCourseFiles } from '../utils/courseFiles';
 import { clearCalendars } from '../utils/externalCalendar';
 import CloudCard from './CloudCard';
 import RemindersCard from './RemindersCard';
@@ -143,6 +144,7 @@ export default function SettingsView({ cloud, installAvailable, installInstructi
     try {
       await clearAppData();
       await clearAudio();
+      await clearCourseFiles();
       clearCalendars();
       setConfirmingDelete(false);
       setBackupMessage('Todos los datos fueron borrados.');

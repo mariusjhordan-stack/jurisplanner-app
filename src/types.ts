@@ -11,6 +11,10 @@ export interface Task {
   createdAt: string;
   /** Evaluación a la que pertenece, si la tarea es parte de un plan de repaso. */
   evaluationId?: string;
+  /** Cada cuánto vuelve a aparecer al completarla. */
+  repeat?: 'diaria' | 'semanal' | 'quincenal' | 'mensual';
+  /** Tarea completada de la que salió esta repetición. */
+  previousId?: string;
 }
 
 export interface Habit {

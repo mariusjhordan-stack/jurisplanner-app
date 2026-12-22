@@ -40,3 +40,23 @@ create policy "update own planner" on public.planner_data
   for update to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- Señal de actividad: la web la llama varias veces al día para que el plan gratis no pause el proyecto.
+create table if not exists public.heartbeat (
+  id boolean primary key default true check (id),
+  seen_at timestamptz not null default now()
+);
+alter table public.heartbeat enable row level security;
+revoke all on table public.heartbeat from anon, authenticated;
+
+create or replace function public.keep_alive()
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.heartbeat (id) values (true)
+  on conflict (id) do update set seen_at = now();
+$$;
+revoke all on function public.keep_alive() from public, authenticated;
+grant execute on function public.keep_alive() to anon;

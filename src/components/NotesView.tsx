@@ -1,11 +1,12 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { BookOpen, CalendarDays, Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarDays, Check, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
 import type { Evaluation, EvaluationType, NavTab } from '../types';
 import { formatDateShort } from '../utils/dates';
 import { formatGrade, getCourseGradeSummary, getCycleAverage, getGradeCourses, hasCredits } from '../utils/gradebook';
 import { getCourseColorStyle } from '../utils/courseColors';
 import DueMoon from './DueMoon';
+import GradeReport from './GradeReport';
 import PageHeader from './PageHeader';
 import StudyNotesView from './StudyNotesView';
 import EarnedPointsView from './EarnedPointsView';
@@ -225,11 +226,13 @@ export default function NotesView({ onNavigate }: { onNavigate: (tab: NavTab) =>
 
   return (
     <div className="animate-fade-in mx-auto w-full max-w-[1120px]">
+      {section === 'evaluations' && courses.length > 0 && <GradeReport courses={courses} average={cycleAverage} />}
       <PageHeader scene="notas"
         title="Notas"
         subtitle={section === 'evaluations' ? 'Registra evaluaciones y mira cómo vas, curso por curso.' : section === 'notes' ? 'Apuntes rápidos y de tus cursos, en un solo lugar.' : 'Lleva tus puntos y participaciones por curso, sin alterar tus promedios.'}
         action={(
           section === 'evaluations' ? (
+            <>
             <button
               type="button"
               onClick={() => openNewEvaluation()}
@@ -238,6 +241,8 @@ export default function NotesView({ onNavigate }: { onNavigate: (tab: NavTab) =>
             >
               <Plus size={16} aria-hidden="true" /> Nueva evaluación
             </button>
+            {cycleAverage !== null && <button type="button" className="btn-secondary inline-flex items-center gap-2 text-sm" onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Guardar en PDF</button>}
+            </>
           ) : undefined
         )}
       >

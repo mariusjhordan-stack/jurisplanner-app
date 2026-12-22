@@ -5,6 +5,9 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 export const cloudEnabled = Boolean(url && key);
 
+/** El código por correo necesita un servicio de envío propio en Supabase. */
+export const emailLogin = import.meta.env.VITE_EMAIL_LOGIN === '1';
+
 const META_KEY = 'jurisplanner-sync';
 const TABLE = 'planner_data';
 

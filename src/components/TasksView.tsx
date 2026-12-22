@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronRight, ClipboardList, Columns3, List, Pencil, Plus, Timer, X } from 'lucide-react';
+import { Check, ChevronRight, ClipboardList, Columns3, List, Pencil, Plus, Repeat, Timer, X } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
 import EmptyScene from './EmptyScene';
 import type { Task } from '../types';
@@ -12,6 +12,7 @@ import {
   getDueLabel,
   type Deadline,
 } from '../utils/deadlines';
+import { getRepeatLabel } from '../utils/repeat';
 import PageHeader from './PageHeader';
 import { getCourseColorStyle } from '../utils/courseColors';
 import { FocusWidget } from './FocusView';
@@ -157,6 +158,7 @@ export default function TasksView({ timer, onOpenFocus, onOpenNotes }: TasksView
               : <DueInfo date={task.dueDate} today={today} />)}
             {tag && <span className="tag !px-2.5 !py-1" style={getCourseColorStyle(tag.color, tag.id)}>{tag.name}</span>}
             {!task.completed && task.priority === 'alta' && <span className="text-xs font-medium text-primary">Prioridad alta</span>}
+            {!task.completed && getRepeatLabel(task.repeat) && <span className="inline-flex items-center gap-1 text-xs text-muted"><Repeat size={13} aria-hidden="true" />{getRepeatLabel(task.repeat)}</span>}
             {late && (
               <button type="button" className="choice" onClick={() => updateTask({ ...task, dueDate: today })}>
                 Pasar a hoy

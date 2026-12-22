@@ -1,4 +1,5 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
       "source": "/((?!assets/|icons/|.*\\.[a-z0-9]+$).*)",
@@ -15,5 +16,20 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/keep-alive.js": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "keep-alive": {
+      "schedule": "0 */6 * * *",
+      "function": "api/keep-alive"
+    }
+  }
 }

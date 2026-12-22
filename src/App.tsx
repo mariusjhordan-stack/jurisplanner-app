@@ -214,7 +214,7 @@ function AppContent() {
   }
 
   if (!state.onboardingDone) {
-    return <OnboardingScreen />;
+    return <OnboardingScreen cloud={cloud} />;
   }
 
   const renderView = () => {

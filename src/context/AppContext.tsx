@@ -4,6 +4,7 @@ import { fetchAppData, LOCAL_DATA_KEY, parseSavedData, saveAppData } from '../ap
 import { getDefaultState } from '../store/storage';
 import { v4 as uuidv4 } from 'uuid';
 import { getToday } from '../utils/dates';
+import { toggleRepeating } from '../utils/repeat';
 import { getDailyTheme, getSeasonTheme, type ThemeId } from '../data/temas';
 
 type PhraseData = string[] | { frases?: string[] };
@@ -79,7 +80,7 @@ function reducer(state: AppState, action: Action): AppState {
     case 'TOGGLE_TASK':
       return {
         ...state,
-        tasks: state.tasks.map((task) => task.id === action.payload ? { ...task, completed: !task.completed } : task),
+        tasks: toggleRepeating(state.tasks, action.payload, uuidv4(), getToday()),
       };
     case 'ADD_HABIT':
       return {

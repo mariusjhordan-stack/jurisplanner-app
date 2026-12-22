@@ -138,6 +138,12 @@ export default function useCloudSync() {
     };
   }, [run, userId]);
 
+  const signInWithGoogle = useCallback(async () => {
+    const supabase = await getClient();
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+    if (error) throw error;
+  }, []);
+
   const sendCode = useCallback(async (email: string) => {
     const supabase = await getClient();
     const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
@@ -161,6 +167,7 @@ export default function useCloudSync() {
     email: user?.email ?? '',
     sync: () => void run(),
     resolve: (choice: 'local' | 'cloud') => void run(choice),
+    signInWithGoogle,
     sendCode,
     verifyCode,
     signOut,

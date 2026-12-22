@@ -1,9 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
 import type { Tag, Task } from '../types';
+import { REPEAT_OPTIONS } from '../utils/repeat';
 import DueDatePicker from './DueDatePicker';
 
-export type TaskDraft = Pick<Task, 'title' | 'dueDate' | 'priority' | 'tagId'>;
+export type TaskDraft = Pick<Task, 'title' | 'dueDate' | 'priority' | 'tagId' | 'repeat'>;
 
 interface TaskFormProps {
   tags: Tag[];
@@ -27,10 +28,12 @@ export default function TaskForm({ tags, task, defaultDate = '', onSave, onCance
   const [priority, setPriority] = useState<Task['priority']>(task?.priority ?? 'media');
   const [tagId, setTagId] = useState(tags.some((tag) => tag.id === task?.tagId) ? task!.tagId : '');
 
+  const [repeat, setRepeat] = useState(task?.repeat ?? '');
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (!title.trim()) return;
-    onSave({ title: title.trim(), dueDate: dueDate || null, priority, tagId: tagId || 'personal' });
+    onSave({ title: title.trim(), dueDate: dueDate || null, priority, tagId: tagId || 'personal', repeat: (dueDate && REPEAT_OPTIONS.find(([value]) => value === repeat)?.[0]) || undefined });
   };
 
   return (
@@ -55,6 +58,17 @@ export default function TaskForm({ tags, task, defaultDate = '', onSave, onCance
       </div>
 
       <DueDatePicker value={dueDate} onChange={setDueDate} />
+
+      {dueDate && (
+        <div className="sm:max-w-xs">
+          <label className="field-label" htmlFor={`${id}-repeat`}>Se repite</label>
+          <select id={`${id}-repeat`} value={repeat} onChange={(event) => setRepeat(event.target.value)} className="input-field !py-2.5">
+            <option value="">No se repite</option>
+            {REPEAT_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          {repeat && <p className="mt-1.5 text-sm text-muted">Al completarla aparecerá la siguiente.</p>}
+        </div>
+      )}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <fieldset className="min-w-0">
