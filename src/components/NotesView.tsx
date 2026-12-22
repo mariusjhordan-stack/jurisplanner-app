@@ -171,8 +171,6 @@ export default function NotesView({ onNavigate }: { onNavigate: (tab: NavTab) =>
   };
 
   const removeEvaluation = (id: string) => {
-    const evaluation = state.evaluations.find((item) => item.id === id);
-    if (evaluation?.grade != null && !window.confirm(`¿Eliminar «${evaluation.name}» y su nota?`)) return;
     deleteEvaluation(id);
     if (editingId === id) closeForm();
   };

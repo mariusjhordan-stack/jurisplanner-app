@@ -3,7 +3,7 @@ import { Check, ChevronRight, ClipboardList, Columns3, List, Pencil, Plus, Timer
 import { useApp, useAppActions } from '../context/AppContext';
 import EmptyScene from './EmptyScene';
 import type { Task } from '../types';
-import { formatDateLong, formatDateShort, getTodayInLima } from '../utils/dates';
+import { formatDateLong, formatDateShort, getToday } from '../utils/dates';
 import {
   compareTasksByDueDate,
   DEADLINE_GROUPS,
@@ -51,7 +51,7 @@ export default function TasksView({ timer, onOpenFocus, onOpenNotes }: TasksView
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [viewMode, setViewMode] = useState<'list' | 'columns'>('list');
-  const today = getTodayInLima();
+  const today = getToday();
 
   const deadlines = getDeadlines(state, today);
   const pendingTasks = state.tasks.filter((task) => !task.completed).sort(compareTasksByDueDate);

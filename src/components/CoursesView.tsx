@@ -32,8 +32,7 @@ export default function CoursesView() {
       [state.earnedPoints.filter((item) => item.courseId === tag.id).length, 'registros de puntos'],
       [state.scheduleClasses.filter((item) => item.courseId === tag.id).length, 'clases del horario'],
     ].filter(([count]) => count).map(([count, label]) => `${count} ${label}`);
-    const warning = linked.length ? `\n\nTambién se borrará lo que tiene dentro: ${linked.join(', ')}.` : '';
-    if (!window.confirm(`¿Eliminar «${tag.name}»?${warning}`)) return;
+    if (linked.length && !window.confirm(`¿Eliminar «${tag.name}»?\n\nTambién se borrará lo que tiene dentro: ${linked.join(', ')}.`)) return;
     deleteTag(tag.id);
     if (panel?.kind === 'course' && panel.tag?.id === tag.id) setPanel(null);
   };

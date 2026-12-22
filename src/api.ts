@@ -2,7 +2,7 @@ import type { AppState } from './types';
 import { getDefaultState, normalizeDayNotes, normalizeEarnedPoints, normalizeEvaluations, normalizeScheduleClasses, normalizeScheduleRange, normalizeSettings, normalizeStudyNotes, normalizeStudySections, normalizeTags } from './store/storage';
 
 export type AppData = AppState;
-const LOCAL_DATA_KEY = 'jurisplanner-data';
+export const LOCAL_DATA_KEY = 'jurisplanner-data';
 
 function getStorage(): Storage {
   if (typeof window === 'undefined') {

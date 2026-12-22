@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
-import { formatDateLong, getTodayInLima, getStreakCount, getWeekDates } from '../utils/dates';
+import { formatDateLong, getToday, getStreakCount, getWeekDates } from '../utils/dates';
 import { addDays } from '../utils/deadlines';
 import EmptyScene from './EmptyScene';
 import HabitWeek from './HabitWeek';
@@ -59,7 +59,7 @@ export default function HabitsView() {
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('Star');
 
-  const today = getTodayInLima();
+  const today = getToday();
   const historyStart = addDays(getWeekDates(today)[0], -28);
   const history = Array.from({ length: 35 }, (_, index) => addDays(historyStart, index));
 
@@ -85,7 +85,6 @@ export default function HabitsView() {
   };
 
   const removeHabit = (habit: Habit) => {
-    if (habit.completedDates.length && !window.confirm(`¿Eliminar «${habit.name}» y sus ${habit.completedDates.length} días marcados?`)) return;
     deleteHabit(habit.id);
     if (editing?.id === habit.id) setShowForm(false);
   };

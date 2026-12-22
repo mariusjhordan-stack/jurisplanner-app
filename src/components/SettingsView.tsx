@@ -1,14 +1,19 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
-import { createBackup, parseBackup } from '../store/storage';
+import { createBackup } from '../store/storage';
 import PageHeader from './PageHeader';
 import ProfileFields, { type Profile } from './ProfileFields';
 import ThemePicker from './ThemePicker';
 import { clearAudio } from '../utils/audioStore';
+import DataCard from './DataCard';
+import { getToday } from '../utils/dates';
+import { GRADING_PRESETS } from '../utils/grading';
 import CloudCard from './CloudCard';
 import RemindersCard from './RemindersCard';
 import type { CloudController } from '../hooks/useCloudSync';
+
+const LAST_BACKUP_KEY = 'jurisplanner-last-backup';
 
 interface SettingsViewProps {
   cloud: CloudController;
@@ -61,6 +66,11 @@ function GradeSettings({
         <h3 className="text-sm font-medium text-ink">Notas</h3>
         <p className="mt-1 text-xs text-muted">Configura la escala y la nota mínima para aprobar.</p>
       </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Escalas habituales">
+        {GRADING_PRESETS.map(({ max, passing }) => (
+          <button key={max} type="button" className="choice" aria-pressed={Number(scaleInput) === max && Number(passingInput) === passing} onClick={() => { setScaleInput(String(max)); setPassingInput(String(passing)); setError(''); }}>Sobre {max}</button>
+        ))}
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-medium text-ink">
           Escala máxima
@@ -105,8 +115,8 @@ function ProfileCard({ initial, onSave }: { initial: Profile; onSave: (profile: 
 
 export default function SettingsView({ cloud, installAvailable, installInstructions, onInstall }: SettingsViewProps) {
   const { state } = useApp();
-  const { updateSettings, updatePhrases, replaceAppData, clearAppData } = useAppActions();
-  const fileInput = useRef<HTMLInputElement>(null);
+  const { updateSettings, updatePhrases, clearAppData } = useAppActions();
+  const [lastBackup, setLastBackup] = useState(() => localStorage.getItem(LAST_BACKUP_KEY));
   const [backupMessage, setBackupMessage] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -116,26 +126,14 @@ export default function SettingsView({ cloud, installAvailable, installInstructi
       const url = URL.createObjectURL(backup);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'jurisplanner-copia.json';
+      link.download = `jurisplanner-copia-${getToday()}.json`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
-      setBackupMessage('Copia exportada.');
+      localStorage.setItem(LAST_BACKUP_KEY, getToday());
+      setLastBackup(getToday());
+      setBackupMessage('Copia descargada.');
     } catch {
-      setBackupMessage('No se pudo exportar la copia.');
-    }
-  };
-
-  const importBackup = async (file?: File) => {
-    if (!file) return;
-    try {
-      const contents: unknown = JSON.parse(await file.text());
-      const importedState = parseBackup(contents);
-      await replaceAppData(importedState);
-      setBackupMessage('Copia importada.');
-    } catch (error) {
-      setBackupMessage(error instanceof Error ? error.message : 'No se pudo importar la copia.');
-    } finally {
-      if (fileInput.current) fileInput.current.value = '';
+      setBackupMessage('No se pudo descargar la copia.');
     }
   };
 
@@ -155,10 +153,11 @@ export default function SettingsView({ cloud, installAvailable, installInstructi
       <PageHeader scene="ajustes" title="Ajustes" subtitle="Tu perfil, tu tema, tus notas y tus copias de seguridad." />
 
       <ProfileCard key={`${state.settings.name}|${state.settings.career}|${state.settings.legalTools}`} initial={state.settings} onSave={updateSettings} />
+      <DataCard onExport={exportBackup} lastBackup={lastBackup} message={backupMessage} inCloud={Boolean(cloud.email)} />
       <ThemePicker />
 
       <div className="items-start gap-4 md:columns-2 [&>*]:break-inside-avoid">
-      <CloudCard cloud={cloud} onExport={exportBackup} />
+      {cloud.status !== 'off' && <CloudCard cloud={cloud} onExport={exportBackup} />}
       <RemindersCard />
       <GradeSettings
         key={`${state.settings.gradingScaleMax}-${state.settings.passingGrade}`}
@@ -193,37 +192,6 @@ export default function SettingsView({ cloud, installAvailable, installInstructi
           onChange={(event) => updatePhrases(event.target.value.split('\n').map((line) => line.trim()).filter(Boolean))}
           placeholder="Escribe aquí tus frases"
         />
-      </div>
-
-      <div className="card mb-4 space-y-3">
-        <h3 className="text-sm font-medium text-ink">Datos</h3>
-        <button
-          className="btn-secondary w-full text-sm"
-          onClick={exportBackup}
-        >
-          Exportar copia
-        </button>
-        <button
-          className="btn-secondary w-full text-sm"
-          onClick={() => fileInput.current?.click()}
-        >
-          Importar copia
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={(event) => void importBackup(event.currentTarget.files?.[0])}
-        />
-        {backupMessage && <p role="status" className="text-sm text-muted">{backupMessage}</p>}
-      </div>
-
-      <div className="card mb-4">
-        <h3 className="mb-2 text-sm font-medium text-ink">Acerca de</h3>
-        <p className="text-xs leading-relaxed text-muted">
-          {cloud.email ? 'Tus datos se guardan en este dispositivo y en tu cuenta de la nube.' : 'Tus datos se guardan solo en este dispositivo. Usa Exportar copia para respaldarlos.'}
-        </p>
       </div>
 
       <div className="card mb-4">

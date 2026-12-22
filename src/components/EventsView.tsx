@@ -3,7 +3,7 @@ import { BookOpen, CalendarDays, ChevronRight, PartyPopper, Pin, Plus } from 'lu
 import { useApp, useAppActions } from '../context/AppContext';
 import EmptyScene from './EmptyScene';
 import type { CalendarEvent } from '../types';
-import { formatDateLong, formatDateShort, getDayNumber, getTodayInLima } from '../utils/dates';
+import { formatDateLong, formatDateShort, getDayNumber, getToday } from '../utils/dates';
 import { getDaysUntil, getDueLabel } from '../utils/deadlines';
 import DueMoon from './DueMoon';
 import PageHeader from './PageHeader';
@@ -62,7 +62,7 @@ export default function EventsView() {
     return a.time.localeCompare(b.time);
   });
 
-  const today = getTodayInLima();
+  const today = getToday();
   const upcoming = sortedEvents.filter((event) => event.date >= today);
   const past = sortedEvents.filter((event) => event.date < today).reverse();
   const next = upcoming[0];

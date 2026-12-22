@@ -9,7 +9,7 @@ import { HOME_BLOCKS, type HomeBlock } from '../utils/homeLayout';
 import HabitMark from './HabitMark';
 import { getTecnica } from '../data/tecnicas';
 import { getEmblem } from '../utils/career';
-import { formatDateLong, formatDateShort, getGreetingInLima, getStreakCount, getTodayInLima } from '../utils/dates';
+import { formatDateLong, formatDateShort, getGreeting, getStreakCount, getToday } from '../utils/dates';
 import DueMoon from './DueMoon';
 import { getDaysUntil, getDeadlines, getDueLabel } from '../utils/deadlines';
 import { animateCompletion } from '../utils/completionAnimation';
@@ -18,7 +18,7 @@ import type { PlayerController } from '../hooks/usePlayer';
 import { isPlayable } from '../utils/songs';
 import { SOUNDS } from '../utils/sounds';
 import { getCourseColorStyle } from '../utils/courseColors';
-import { getCurrentTimeInLima, getWeekdayInLima, isClassInProgress, SCHEDULE_CLASS_TYPES, timeToMinutes } from '../utils/schedule';
+import { getCurrentTime, getWeekday, isClassInProgress, SCHEDULE_CLASS_TYPES, timeToMinutes } from '../utils/schedule';
 
 interface HomeViewProps {
   onNavigate: (tab: NavTab) => void;
@@ -38,8 +38,8 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
-  const today = getTodayInLima();
-  const currentTime = getCurrentTimeInLima(now);
+  const today = getToday();
+  const currentTime = getCurrentTime(now);
   const todayHabits = state.habits.map((habit) => ({
     ...habit,
     completed: habit.completedDates.includes(today),
@@ -51,7 +51,7 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
   const gradeCourses = getGradeCourses(state.tags, state.settings.selectedCiclo);
   const nextClass = state.scheduleClasses
     .filter((scheduleClass) => (
-      scheduleClass.day === getWeekdayInLima(today)
+      scheduleClass.day === getWeekday(today)
       && timeToMinutes(scheduleClass.endTime) > timeToMinutes(currentTime)
     ))
     .sort((a, b) => a.startTime.localeCompare(b.startTime))[0];
@@ -302,7 +302,7 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
       <header className="home-hero mb-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="flex flex-col justify-center p-6 sm:p-9">
           <p className="outlook-soft text-sm">{dateLabel}</p>
-          <h1 className="mt-2">{getGreetingInLima()}{name && `, ${name}`}</h1>
+          <h1 className="mt-2">{getGreeting()}{name && `, ${name}`}</h1>
           <p className="mt-4 max-w-md text-base leading-relaxed">
             {nextDeadline
               ? <>{getDueLabel(nextDays)} tienes <strong className="font-semibold">{nextDeadline.title}</strong>.</>

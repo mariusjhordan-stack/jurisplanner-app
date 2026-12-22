@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Calculator, CalendarCheck, Layers, Scale } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { getTodayInLima } from '../utils/dates';
+import { getToday } from '../utils/dates';
 import { getDeadlines } from '../utils/deadlines';
 import { getGradeCourses } from '../utils/gradebook';
 import CasesPanel from './CasesPanel';
@@ -28,7 +28,7 @@ interface StudyViewProps {
 export default function StudyView({ section, onSectionChange, onOpenNotes }: StudyViewProps) {
   const { state } = useApp();
   const { legalTools } = state.settings;
-  const today = getTodayInLima();
+  const today = getToday();
   const sections = SECTIONS.filter((item) => legalTools || !item.legal);
   const active = sections.some((item) => item.id === section) ? section : 'exams';
   const courses = useMemo(() => getGradeCourses(state.tags, state.settings.selectedCiclo), [state.settings.selectedCiclo, state.tags]);

@@ -1,5 +1,5 @@
 import { Check, Moon, Sun } from 'lucide-react';
-import { getTodayInLima } from '../utils/dates';
+import { getToday } from '../utils/dates';
 import { useApp, useAppActions } from '../context/AppContext';
 import { getSeasonTheme, THEMES } from '../data/temas';
 import DueMoon from './DueMoon';
@@ -8,7 +8,7 @@ export default function ThemePicker() {
   const { state, activeTheme } = useApp();
   const { updateSettings } = useAppActions();
   const { darkMode, autoSeason, dailyTheme, effects } = state.settings;
-  const season = THEMES.find((item) => item.id === getSeasonTheme(getTodayInLima()));
+  const season = THEMES.find((item) => item.id === getSeasonTheme(getToday()));
 
   return (
     <section className="mb-8" aria-labelledby="theme-title">

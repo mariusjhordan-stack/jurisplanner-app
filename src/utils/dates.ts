@@ -1,16 +1,13 @@
-/**
- * Date utilities – all dates in America/Lima timezone
- */
+/** Hora del dispositivo de cada persona. */
+export const TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Lima';
 
-const TIMEZONE = 'America/Lima';
-
-export function getTodayInLima(): string {
+export function getToday(): string {
   const parts = new Intl.DateTimeFormat('en', { timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value || '';
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
-export function getHourInLima(): number {
+export function getHour(): number {
   return Number(new Intl.DateTimeFormat('en', {
     timeZone: TIMEZONE,
     hour: 'numeric',
@@ -18,20 +15,20 @@ export function getHourInLima(): number {
   }).format(new Date()));
 }
 
-export function getGreetingInLima(): string {
-  const hour = getHourInLima();
+export function getGreeting(): string {
+  const hour = getHour();
   if (hour >= 5 && hour < 12) return 'Buenos días';
   if (hour >= 12 && hour < 19) return 'Buenas tardes';
   return 'Buenas noches';
 }
 
-export function getNowInLima(): Date {
+export function getLocalNow(): Date {
   const str = new Date().toLocaleString('en-US', { timeZone: TIMEZONE });
   return new Date(str);
 }
 
 export function getWeekDates(referenceDate?: string): string[] {
-  const ref = referenceDate ? new Date(referenceDate + 'T12:00:00') : getNowInLima();
+  const ref = referenceDate ? new Date(referenceDate + 'T12:00:00') : getLocalNow();
   const day = ref.getDay();
   const monday = new Date(ref);
   monday.setDate(ref.getDate() - ((day + 6) % 7));
@@ -56,59 +53,60 @@ export function formatDateDisplay(dateStr: string): string {
   return formatDateShort(dateStr);
 }
 
-function getDateForLima(dateStr: string): Date {
-  return new Date(`${dateStr}T12:00:00-05:00`);
+/** Mediodía UTC: el día no cambia al mostrarlo, sea cual sea la zona horaria. */
+function getCalendarDate(dateStr: string): Date {
+  return new Date(`${dateStr}T12:00:00Z`);
 }
 
 export function formatDateLong(dateStr: string): string {
   return new Intl.DateTimeFormat('es-PE', {
-    timeZone: TIMEZONE,
+    timeZone: 'UTC',
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-  }).format(getDateForLima(dateStr)).toLocaleLowerCase('es-PE');
+  }).format(getCalendarDate(dateStr)).toLocaleLowerCase('es-PE');
 }
 
 export function formatDateShort(dateStr: string): string {
   return new Intl.DateTimeFormat('es-PE', {
-    timeZone: TIMEZONE,
+    timeZone: 'UTC',
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-  }).format(getDateForLima(dateStr)).replace(/(\p{L})\./gu, '$1').toLocaleLowerCase('es-PE');
+  }).format(getCalendarDate(dateStr)).replace(/(\p{L})\./gu, '$1').toLocaleLowerCase('es-PE');
 }
 
 export function getDayName(dateStr: string): string {
   return new Intl.DateTimeFormat('es-PE', {
-    timeZone: TIMEZONE,
+    timeZone: 'UTC',
     weekday: 'long',
-  }).format(getDateForLima(dateStr)).toLocaleLowerCase('es-PE');
+  }).format(getCalendarDate(dateStr)).toLocaleLowerCase('es-PE');
 }
 
 export function getDayShort(dateStr: string): string {
   return new Intl.DateTimeFormat('es-PE', {
-    timeZone: TIMEZONE,
+    timeZone: 'UTC',
     weekday: 'short',
-  }).format(getDateForLima(dateStr)).replace(/(\p{L})\./gu, '$1').toLocaleLowerCase('es-PE');
+  }).format(getCalendarDate(dateStr)).replace(/(\p{L})\./gu, '$1').toLocaleLowerCase('es-PE');
 }
 
 export function getDayNumber(dateStr: string): number {
   return Number(new Intl.DateTimeFormat('es-PE', {
-    timeZone: TIMEZONE,
+    timeZone: 'UTC',
     day: 'numeric',
-  }).format(getDateForLima(dateStr)));
+  }).format(getCalendarDate(dateStr)));
 }
 
 export function isToday(dateStr: string): boolean {
-  return dateStr === getTodayInLima();
+  return dateStr === getToday();
 }
 
 export function isPast(dateStr: string): boolean {
-  return dateStr < getTodayInLima();
+  return dateStr < getToday();
 }
 
 export function isWithinDays(dateStr: string, days: number): boolean {
-  const today = getTodayInLima();
+  const today = getToday();
   const target = dateStr;
   const diff = (new Date(target + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / (1000 * 60 * 60 * 24);
   return diff >= 0 && diff <= days;
@@ -118,7 +116,7 @@ export function getStreakCount(completedDates: string[]): number {
   if (completedDates.length === 0) return 0;
 
   const sorted = [...completedDates].sort().reverse();
-  const today = getTodayInLima();
+  const today = getToday();
 
   // Start counting from today or yesterday
   let streak = 0;

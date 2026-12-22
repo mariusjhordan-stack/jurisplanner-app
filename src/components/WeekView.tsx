@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type DragEvent } from 'react';
 import { CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardList, Clock3, Plus } from 'lucide-react';
 import type { NavTab } from '../types';
 import { useApp, useAppActions } from '../context/AppContext';
-import { formatDate, formatDateLong, formatDateShort, getDayNumber, getDayShort, getWeekDates, isToday, getTodayInLima } from '../utils/dates';
+import { formatDate, formatDateLong, formatDateShort, getDayNumber, getDayShort, getWeekDates, isToday, getToday } from '../utils/dates';
 import { getCourseColorStyle } from '../utils/courseColors';
 import PageHeader from './PageHeader';
 import AddToCalendarButton from './AddToCalendarButton';
@@ -10,11 +10,14 @@ import DayNote from './DayNote';
 import HabitMark from './HabitMark';
 import { animateCompletion } from '../utils/completionAnimation';
 import { getGradeCourses } from '../utils/gradebook';
-import { getWeekdayInLima, SCHEDULE_CLASS_TYPES } from '../utils/schedule';
+import { getWeekday, SCHEDULE_CLASS_TYPES } from '../utils/schedule';
+import QuickTask from './QuickTask';
 import ScheduleView from './ScheduleView';
 
+const DRAG_TYPE = 'application/x-jurisplanner';
+
 function getWeekOffset(date: string): number {
-  const currentWeek = getWeekDates(getTodayInLima())[0];
+  const currentWeek = getWeekDates(getToday())[0];
   const targetWeek = getWeekDates(date)[0];
   return Math.round(
     (new Date(`${targetWeek}T12:00:00Z`).getTime() - new Date(`${currentWeek}T12:00:00Z`).getTime())
@@ -24,18 +27,19 @@ function getWeekOffset(date: string): number {
 
 export default function WeekView({
   onNavigate,
-  initialDate = getTodayInLima(),
+  initialDate = getToday(),
 }: {
   onNavigate: (tab: NavTab) => void;
   initialDate?: string;
 }) {
   const { state } = useApp();
-  const { toggleTask, toggleHabitToday } = useAppActions();
+  const { toggleTask, toggleHabitToday, updateTask, updateEvent } = useAppActions();
   const [weekOffset, setWeekOffset] = useState(() => getWeekOffset(initialDate));
   const [selected, setSelected] = useState(initialDate);
+  const [dropDate, setDropDate] = useState<string | null>(null);
   const [mode, setMode] = useState<'agenda' | 'schedule'>('agenda');
   const base = useMemo(() => {
-    const date = new Date(`${getTodayInLima()}T12:00:00`);
+    const date = new Date(`${getToday()}T12:00:00`);
     date.setDate(date.getDate() + weekOffset * 7);
     return formatDate(date);
   }, [weekOffset]);
@@ -49,7 +53,7 @@ export default function WeekView({
   const getDayItems = (date: string) => ({
     events: state.events.filter((event) => event.date === date).sort((a, b) => a.time.localeCompare(b.time)),
     scheduleClasses: state.scheduleClasses
-      .filter((scheduleClass) => scheduleClass.day === getWeekdayInLima(date))
+      .filter((scheduleClass) => scheduleClass.day === getWeekday(date))
       .sort((a, b) => a.startTime.localeCompare(b.startTime)),
     tasks: state.tasks.filter((task) => task.dueDate === date),
     evaluations: state.evaluations.filter((evaluation) => (
@@ -144,7 +148,7 @@ export default function WeekView({
         })}
         {habits.map((habit) => {
           const completed = habit.completedDates.includes(date);
-          const canToggle = date === getTodayInLima();
+          const canToggle = date === getToday();
           return (
             <button
               key={habit.id}
@@ -180,6 +184,23 @@ export default function WeekView({
     );
   };
 
+  const startDrag = (event: DragEvent, kind: 'task' | 'event', id: string) => {
+    event.dataTransfer.setData(DRAG_TYPE, `${kind}:${id}`);
+    event.dataTransfer.effectAllowed = 'move';
+  };
+
+  const dropOn = (event: DragEvent, date: string) => {
+    setDropDate(null);
+    const data = event.dataTransfer.getData(DRAG_TYPE);
+    if (!data) return;
+    event.preventDefault();
+    const [kind, id] = [data.slice(0, data.indexOf(':')), data.slice(data.indexOf(':') + 1)];
+    const task = kind === 'task' && state.tasks.find((item) => item.id === id);
+    const calendarEvent = kind === 'event' && state.events.find((item) => item.id === id);
+    if (task && task.dueDate !== date) updateTask({ ...task, dueDate: date });
+    if (calendarEvent && calendarEvent.date !== date) updateEvent({ ...calendarEvent, date });
+  };
+
   const renderBoardDay = (date: string) => {
     const { events, scheduleClasses, tasks, evaluations, habits } = getDayItems(date);
     const completedTasks = tasks.filter((task) => task.completed).length;
@@ -192,8 +213,15 @@ export default function WeekView({
     return (
       <article
         key={date}
-        className={`flex min-h-[400px] min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface ${today ? 'border-primary' : 'border-token'}`}
+        className={`flex min-h-[400px] min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface ${today ? 'border-primary' : 'border-token'} ${dropDate === date ? 'is-drop' : ''}`}
         aria-current={today ? 'date' : undefined}
+        onDragOver={(event) => {
+          if (!event.dataTransfer.types.includes(DRAG_TYPE)) return;
+          event.preventDefault();
+          setDropDate(date);
+        }}
+        onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropDate(null); }}
+        onDrop={(event) => dropOn(event, date)}
       >
         <header className={`px-3 py-3.5 ${today ? 'night-panel !rounded-none' : 'border-b border-token bg-soft'}`}>
           <h3 className="flex items-baseline gap-2">
@@ -223,7 +251,7 @@ export default function WeekView({
           {events.map((event) => {
             const tag = state.tags.find((item) => item.id === event.tagId);
             return (
-              <div key={event.id} className="flex items-start gap-1 rounded-xl border border-token bg-soft p-2">
+              <div key={event.id} draggable onDragStart={(drag) => startDrag(drag, 'event', event.id)} onDragEnd={() => setDropDate(null)} className="is-draggable flex items-start gap-1 rounded-xl border border-token bg-soft p-2">
                 <div className="min-w-0 flex-1">
                   <span className="block text-xs font-medium text-muted">{event.time}{event.endTime ? ` – ${event.endTime}` : ''}</span>
                   <p className="mt-1 hyphens-auto break-words text-[13px] leading-snug font-medium text-ink">{event.title}</p>
@@ -255,7 +283,7 @@ export default function WeekView({
           {tasks.map((task) => {
             const tag = state.tags.find((item) => item.id === task.tagId);
             return (
-              <div key={task.id} className="flex items-start gap-1 rounded-xl border border-token bg-surface p-2">
+              <div key={task.id} draggable onDragStart={(drag) => startDrag(drag, 'task', task.id)} onDragEnd={() => setDropDate(null)} className="is-draggable flex items-start gap-1 rounded-xl border border-token bg-surface p-2">
                 <button
                   type="button"
                   onClick={(event) => {
@@ -306,7 +334,7 @@ export default function WeekView({
             </button>
           )}
         </div>
-        <div className="p-2 pt-0"><DayNote date={date} compact /></div>
+        <div className="space-y-2 p-2 pt-0"><QuickTask date={date} /><DayNote date={date} compact /></div>
       </article>
     );
   };
@@ -324,13 +352,13 @@ export default function WeekView({
     <div className="animate-fade-in">
       <PageHeader scene="semana"
         title="Mi semana"
-        subtitle="Una mirada amable a lo que tienes por delante."
+        subtitle="Lo que tienes por delante, día por día."
         action={(
           <div className="flex items-center gap-1">
             <button type="button" aria-label="Semana anterior" onClick={() => changeWeek(-1)} className="btn-secondary !px-3">
               <ChevronLeft size={17} strokeWidth={1.5} aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => { setWeekOffset(0); setSelected(getTodayInLima()); }} className="btn-secondary !px-3 text-xs">Hoy</button>
+            <button type="button" onClick={() => { setWeekOffset(0); setSelected(getToday()); }} className="btn-secondary !px-3 text-xs">Hoy</button>
             <button type="button" aria-label="Semana siguiente" onClick={() => changeWeek(1)} className="btn-secondary !px-3">
               <ChevronRight size={17} strokeWidth={1.5} aria-hidden="true" />
             </button>
@@ -372,9 +400,11 @@ export default function WeekView({
               <DayNote date={selected} />
             </div>
             {renderAgenda(selected)}
+            <div className="mt-3"><QuickTask date={selected} /></div>
           </section>
 
           <section className="hidden lg:block">
+            <p className="mb-3 text-sm text-muted">Arrastra una tarea o un evento para cambiarlo de día.</p>
             <div className="snap-x snap-mandatory overflow-x-auto pb-3">
               <div className="grid min-w-[960px] grid-cols-7 gap-2.5">
                 {dates.map(renderBoardDay)}

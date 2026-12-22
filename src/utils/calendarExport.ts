@@ -66,12 +66,12 @@ function getEntryDetails(entry: CalendarExportEntry) {
     const date = formatIcsDate(event.date);
     const startTime = formatIcsTime(event.time);
     const lines = [
-      `DTSTART;TZID=America/Lima:${date}T${startTime}`,
+      `DTSTART:${date}T${startTime}`,
     ];
     if (event.endTime) {
       const endTime = formatIcsTime(event.endTime);
       const endDate = endTime < startTime ? addOneDay(event.date) : date;
-      lines.push(`DTEND;TZID=America/Lima:${endDate}T${endTime}`);
+      lines.push(`DTEND:${endDate}T${endTime}`);
     }
     return {
       id: event.id,
@@ -125,16 +125,6 @@ export function createCalendarFile(entries: CalendarExportEntry[]): string {
     'VERSION:2.0',
     'PRODID:-//JurisPlanner//Calendario personal//ES',
     'CALSCALE:GREGORIAN',
-    'BEGIN:VTIMEZONE',
-    'TZID:America/Lima',
-    'X-LIC-LOCATION:America/Lima',
-    'BEGIN:STANDARD',
-    'TZOFFSETFROM:-0500',
-    'TZOFFSETTO:-0500',
-    'TZNAME:-05',
-    'DTSTART:19700101T000000',
-    'END:STANDARD',
-    'END:VTIMEZONE',
     ...entries.flatMap((entry) => createEventLines(entry, stamp)),
     'END:VCALENDAR',
   ];

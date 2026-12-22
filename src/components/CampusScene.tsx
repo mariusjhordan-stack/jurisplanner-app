@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { ThemeId } from '../data/temas';
 import type { Emblem } from '../utils/career';
 import DueMoon from './DueMoon';
@@ -30,8 +30,22 @@ interface CampusSceneProps {
 /** El campus cambia con la hora, la temporada, la carrera y lo que se avanza en el día. */
 export default function CampusScene({ days, theme, emblem, progress }: CampusSceneProps) {
   const lit = Math.round(Math.min(1, Math.max(0, progress)) * WINDOWS.length);
+  const complete = lit === WINDOWS.length;
+  const [shooting, setShooting] = useState<{ id: number; x: number; y: number }[]>([]);
+  const nextId = useRef(0);
+
+  /** Cada toque en el cielo lanza una estrella fugaz desde ese punto. */
+  const shoot = (event: MouseEvent<SVGSVGElement>) => {
+    const matrix = event.currentTarget.getScreenCTM();
+    if (!matrix) return;
+    const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    if (y > 200) return;
+    nextId.current += 1;
+    setShooting((current) => [...current.slice(-5), { id: nextId.current, x, y }]);
+  };
+
   return (
-    <svg viewBox="0 0 420 300" className="campus" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+    <svg viewBox="0 0 420 300" className="campus" onClick={shoot} aria-hidden="true" preserveAspectRatio="xMidYMax meet">
       <g className="layer-far">
         {STARS.map(([x, y], index) => <circle key={x} cx={x} cy={y} r={index % 3 === 0 ? 1.8 : 1.1} className="scene-star" style={{ animationDelay: `${index * -0.8}s` }} />)}
         <path d="M30 26 78 46" className="scene-comet" />
@@ -42,6 +56,12 @@ export default function CampusScene({ days, theme, emblem, progress }: CampusSce
           <path d="M318 122q3-13 17-12 7-13 21-7 16-3 17 11 12 1 11 8h-66Z" />
         </g>
       </g>
+      {complete && [[60, 40], [150, 24], [350, 60], [96, 84], [250, 30]].map(([x, y], index) => (
+        <path key={x} d={`M${x} ${y}l46 20`} className="scene-shooting" style={{ animationDelay: `${0.5 + index * 0.35}s` }} />
+      ))}
+      {shooting.map(({ id, x, y }) => (
+        <path key={id} d={`M${x} ${y}l64 28`} className="scene-shooting" onAnimationEnd={() => setShooting((current) => current.filter((item) => item.id !== id))} />
+      ))}
       <path d="M0 300C36 224 96 204 168 194s200-6 252 106Z" className="scene-far" />
       <g className="layer-near">
         <path d="M52 136 200 76l148 60Z" className="scene-stone" />

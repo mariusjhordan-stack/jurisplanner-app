@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { getHourInLima } from '../utils/dates';
+import { getHour } from '../utils/dates';
 
 export function getSky(hour: number): 'amanecer' | 'dia' | 'tarde' | 'noche' {
   if (hour >= 5 && hour < 8) return 'amanecer';
@@ -12,7 +12,7 @@ export function getSky(hour: number): 'amanecer' | 'dia' | 'tarde' | 'noche' {
 export default function useLivingSky() {
   useEffect(() => {
     const root = document.documentElement;
-    const update = () => { root.dataset.sky = getSky(getHourInLima()); };
+    const update = () => { root.dataset.sky = getSky(getHour()); };
     update();
     const timer = window.setInterval(update, 60_000);
 

@@ -3,7 +3,7 @@ import { CalendarDays, Check, ClipboardList, Pencil, Plus, Trash2, X } from 'luc
 import { useApp, useAppActions } from '../context/AppContext';
 import EmptyScene from './EmptyScene';
 import type { EarnedPoint } from '../types';
-import { formatDateShort, getTodayInLima } from '../utils/dates';
+import { formatDateShort, getToday } from '../utils/dates';
 import { getGradeCourses } from '../utils/gradebook';
 import { getCourseColorStyle } from '../utils/courseColors';
 
@@ -13,7 +13,7 @@ function createEmptyForm(courseId = ''): PointForm {
   return {
     courseId,
     title: '',
-    date: getTodayInLima(),
+    date: getToday(),
     earned: 0,
     outOf: 1,
     detail: '',

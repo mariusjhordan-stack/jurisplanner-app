@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
 import type { CalendarEvent, Task } from '../types';
-import { formatDateLong, getTodayInLima } from '../utils/dates';
+import { formatDateLong, getToday } from '../utils/dates';
 import { getCourseColorStyle } from '../utils/courseColors';
 import PageHeader from './PageHeader';
 import AddToCalendarButton from './AddToCalendarButton';
@@ -104,7 +104,7 @@ function getMonthLabel(monthKey: string): string {
 export default function CalendarView({ onNavigateToWeek, onNavigateToNotes }: CalendarViewProps) {
   const { state } = useApp();
   const { addEvent, addTask, toggleTask } = useAppActions();
-  const today = getTodayInLima();
+  const today = getToday();
   const [currentMonth, setCurrentMonth] = useState(today.slice(0, 7));
   const [selectedDate, setSelectedDate] = useState(today);
   const [showForm, setShowForm] = useState(false);

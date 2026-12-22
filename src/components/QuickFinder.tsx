@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { BookOpen, CalendarClock, ClipboardList, FileText, Layers, ListTodo, Music2, Plus, Search, Sprout, type LucideIcon } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
 import type { NavTab } from '../types';
-import { formatDateShort, getTodayInLima } from '../utils/dates';
+import { formatDateShort, getToday } from '../utils/dates';
 
 interface Result { id: string; title: string; detail: string; icon: LucideIcon; action: () => void }
 
@@ -38,7 +38,7 @@ export default function QuickFinder({ tabs, onNavigate, onOpenCards, onClose }: 
     const sections: Result[] = tabs.filter((tab) => matches(tab.label)).map((tab) => ({ id: `tab-${tab.id}`, title: tab.label, detail: 'Sección', icon: tab.icon, action: () => onNavigate(tab.id) }));
     if (!words.length) return sections;
     const title = text.trim();
-    const today = getTodayInLima();
+    const today = getToday();
     const found: Result[] = [
       ...state.tasks.filter((task) => matches(task.title)).sort((a, b) => Number(a.completed) - Number(b.completed)).slice(0, 6).map((task) => ({
         id: task.id, title: task.title, detail: task.completed ? 'Tarea hecha' : task.dueDate ? `Tarea, ${formatDateShort(task.dueDate)}` : 'Tarea sin fecha', icon: ListTodo, action: () => onNavigate('tareas'),

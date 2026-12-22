@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { getTodayInLima } from '../utils/dates';
+import { getToday } from '../utils/dates';
 import { getDaysUntil, getDeadlines } from '../utils/deadlines';
 
 const LAST_KEY = 'jurisplanner-reminder';
@@ -19,7 +19,7 @@ export default function useReminders() {
   useEffect(() => {
     if (!appReady || !state.settings.reminders || !('Notification' in window)) return undefined;
     const check = () => {
-      const today = getTodayInLima();
+      const today = getToday();
       if (Notification.permission !== 'granted' || localStorage.getItem(LAST_KEY) === today) return;
       const deadlines = getDeadlines(state, today);
       const titles = (day: number) => deadlines.filter((item) => getDaysUntil(item.date, today) === day).map((item) => item.title);

@@ -1,5 +1,6 @@
+import { TIMEZONE } from './dates';
 import type { ScheduleClass } from '../types';
-import { getTodayInLima } from './dates';
+import { getToday } from './dates';
 
 export const WEEKDAYS = [
   { day: 1, short: 'Lun', full: 'Lunes' },
@@ -22,14 +23,14 @@ export function timeToMinutes(time: string): number {
   return hours * 60 + minutes;
 }
 
-export function getWeekdayInLima(date: string): number {
-  const weekday = new Date(`${date}T12:00:00-05:00`).getUTCDay();
+export function getWeekday(date: string): number {
+  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
   return weekday === 0 ? 7 : weekday;
 }
 
-export function getCurrentTimeInLima(date = new Date()): string {
+export function getCurrentTime(date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en', {
-    timeZone: 'America/Lima',
+    timeZone: TIMEZONE,
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
@@ -56,8 +57,8 @@ export function getScheduleConflicts(classes: ScheduleClass[]): Array<[ScheduleC
 }
 
 export function isClassInProgress(scheduleClass: ScheduleClass, date: string, currentTime: string): boolean {
-  return date === getTodayInLima()
-    && scheduleClass.day === getWeekdayInLima(date)
+  return date === getToday()
+    && scheduleClass.day === getWeekday(date)
     && timeToMinutes(scheduleClass.startTime) <= timeToMinutes(currentTime)
     && timeToMinutes(currentTime) < timeToMinutes(scheduleClass.endTime);
 }

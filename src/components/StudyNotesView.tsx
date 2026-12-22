@@ -3,7 +3,7 @@ import { BookOpen, CalendarDays, FileText, Pencil, Plus, Trash2, X } from 'lucid
 import { useApp, useAppActions } from '../context/AppContext';
 import EmptyScene from './EmptyScene';
 import type { StudyNote } from '../types';
-import { formatDateLong, formatDateShort, getTodayInLima } from '../utils/dates';
+import { formatDateLong, formatDateShort, getToday } from '../utils/dates';
 import { getGradeCourses } from '../utils/gradebook';
 import { getCourseColorStyle } from '../utils/courseColors';
 
@@ -15,7 +15,7 @@ function createEmptyForm(): NoteForm {
     title: '',
     content: '',
     courseId: null,
-    date: getTodayInLima(),
+    date: getToday(),
     week: null,
   };
 }

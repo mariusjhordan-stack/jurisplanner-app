@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarPlus } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
-import { getTodayInLima } from '../utils/dates';
+import { getToday } from '../utils/dates';
 import { getDeadlines } from '../utils/deadlines';
 import { downloadCalendar, type CalendarExportEntry } from '../utils/calendarExport';
 
@@ -9,7 +9,7 @@ export default function RemindersCard() {
   const { state } = useApp();
   const { updateSettings } = useAppActions();
   const [message, setMessage] = useState('');
-  const today = getTodayInLima();
+  const today = getToday();
   const entries: CalendarExportEntry[] = [
     ...getDeadlines(state, today).filter((item) => item.date >= today).map((item): CalendarExportEntry => ({
       kind: 'task',

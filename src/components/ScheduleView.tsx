@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Clock3, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
 import type { ScheduleClass, ScheduleClassType } from '../types';
-import { formatDateShort, getTodayInLima } from '../utils/dates';
+import { formatDateShort, getToday } from '../utils/dates';
 import { getCourseColorStyle } from '../utils/courseColors';
 import { getGradeCourses } from '../utils/gradebook';
 import {
-  getCurrentTimeInLima,
+  getCurrentTime,
   getScheduleConflicts,
-  getWeekdayInLima,
+  getWeekday,
   SCHEDULE_CLASS_TYPES,
   timeToMinutes,
   WEEKDAYS,
@@ -63,8 +63,8 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
   const [form, setForm] = useState<ScheduleForm>(EMPTY_FORM);
   const [formError, setFormError] = useState('');
   const [now, setNow] = useState(() => new Date());
-  const currentTime = getCurrentTimeInLima(now);
-  const currentDay = getWeekdayInLima(getTodayInLima());
+  const currentTime = getCurrentTime(now);
+  const currentDay = getWeekday(getToday());
   const courses = useMemo(
     () => getGradeCourses(state.tags, state.settings.selectedCiclo),
     [state.settings.selectedCiclo, state.tags],
@@ -73,7 +73,7 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
   const conflicts = useMemo(() => getScheduleConflicts(state.scheduleClasses), [state.scheduleClasses]);
   const conflictingIds = new Set(conflicts.flatMap(([first, second]) => [first.id, second.id]));
   const formConflicts = getClassConflicts(form, state.scheduleClasses, editingId);
-  const dayNumber = getWeekdayInLima(selectedDate);
+  const dayNumber = getWeekday(selectedDate);
   const selectedClasses = state.scheduleClasses
     .filter((scheduleClass) => scheduleClass.day === dayNumber)
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
@@ -153,11 +153,8 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
   };
 
   const removeClass = (scheduleClass: ScheduleClass) => {
-    const courseName = coursesById.get(scheduleClass.courseId)?.name ?? 'esta clase';
-    if (window.confirm(`¿Eliminar ${courseName} del horario?`)) {
-      deleteScheduleClass(scheduleClass.id);
-      closeForm();
-    }
+    deleteScheduleClass(scheduleClass.id);
+    closeForm();
   };
 
   const changeRange = (key: 'startTime' | 'endTime', value: string) => {
@@ -169,7 +166,7 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
     const start = Math.max(timeToMinutes(scheduleClass.startTime), rangeStart);
     const end = Math.min(timeToMinutes(scheduleClass.endTime), rangeEnd);
     if (end <= start) return null;
-    const inProgress = date === getTodayInLima()
+    const inProgress = date === getToday()
       && isClassOnToday(scheduleClass, currentDay, currentTime);
     const hasConflict = conflictingIds.has(scheduleClass.id);
     return (
@@ -249,7 +246,7 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
 
       <div className="mb-3 flex gap-2 overflow-x-auto snap-x snap-mandatory pb-2 sm:hidden">
         {dates.map((date) => {
-          const today = date === getTodayInLima();
+          const today = date === getToday();
           return (
             <button
               key={date}
@@ -275,7 +272,7 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
             {selectedClasses.map((scheduleClass) => {
               const course = coursesById.get(scheduleClass.courseId);
               const inProgress = isClassOnToday(scheduleClass, currentDay, currentTime)
-                && selectedDate === getTodayInLima();
+                && selectedDate === getToday();
               const hasConflict = conflictingIds.has(scheduleClass.id);
               return (
                 <article
@@ -325,10 +322,10 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
             Hora
           </div>
           {dates.map((date) => {
-            const today = date === getTodayInLima();
+            const today = date === getToday();
             return (
               <div key={date} className={`sticky top-0 z-20 flex h-12 flex-col justify-center border-b border-l border-token bg-surface px-2 ${today ? 'text-primary' : 'text-ink'}`}>
-                <span className="text-xs font-semibold">{WEEKDAYS.find((item) => item.day === getWeekdayInLima(date))?.short}</span>
+                <span className="text-xs font-semibold">{WEEKDAYS.find((item) => item.day === getWeekday(date))?.short}</span>
                 <span className="text-[10px] text-muted">{formatDateShort(date)}{today ? ' · Hoy' : ''}</span>
               </div>
             );
@@ -354,11 +351,11 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
             })}
           </div>
           {dates.map((date) => {
-            const weekday = getWeekdayInLima(date);
+            const weekday = getWeekday(date);
             const dayClasses = state.scheduleClasses
               .filter((scheduleClass) => scheduleClass.day === weekday)
               .sort((a, b) => a.startTime.localeCompare(b.startTime));
-            const isCurrentDay = date === getTodayInLima() && currentDay === weekday;
+            const isCurrentDay = date === getToday() && currentDay === weekday;
             const currentMinutes = timeToMinutes(currentTime);
             const showNow = isCurrentDay && currentMinutes >= rangeStart && currentMinutes <= rangeEnd;
             return (

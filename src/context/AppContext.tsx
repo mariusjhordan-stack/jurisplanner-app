@@ -1,9 +1,9 @@
-import { createContext, useContext, useReducer, useEffect, useCallback, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useReducer, useEffect, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppState, EarnedPoint, Task, Habit, CalendarEvent, Evaluation, ScheduleClass, ScheduleRange, Settings, StudyNote, Tag } from '../types';
-import { fetchAppData, saveAppData } from '../api';
+import { fetchAppData, LOCAL_DATA_KEY, parseSavedData, saveAppData } from '../api';
 import { getDefaultState } from '../store/storage';
 import { v4 as uuidv4 } from 'uuid';
-import { getTodayInLima } from '../utils/dates';
+import { getToday } from '../utils/dates';
 import { getDailyTheme, getSeasonTheme, type ThemeId } from '../data/temas';
 
 type PhraseData = string[] | { frases?: string[] };
@@ -91,7 +91,7 @@ function reducer(state: AppState, action: Action): AppState {
     case 'DELETE_HABIT':
       return { ...state, habits: state.habits.filter((habit) => habit.id !== action.payload) };
     case 'TOGGLE_HABIT_TODAY': {
-      const today = getTodayInLima();
+      const today = getToday();
       return {
         ...state,
         habits: state.habits.map((habit) => {
@@ -176,11 +176,27 @@ function reducer(state: AppState, action: Action): AppState {
   }
 }
 
+const DELETED: Partial<Record<Action['type'], string>> = {
+  DELETE_TASK: 'Tarea eliminada', DELETE_HABIT: 'Hábito eliminado', DELETE_EVENT: 'Evento eliminado', DELETE_SCHEDULE_CLASS: 'Clase eliminada',
+  DELETE_EVALUATION: 'Evaluación eliminada', DELETE_STUDY_NOTE: 'Apunte eliminado', DELETE_EARNED_POINT: 'Punto eliminado', DELETE_TAG: 'Curso eliminado',
+};
+
+/** Qué se acaba de borrar, si la acción borra algo que se puede recuperar. */
+function getDeletedLabel(state: AppState, action: Action): string | undefined {
+  if (action.type !== 'SET_COLLECTION') return DELETED[action.type];
+  const next = action.payload(state);
+  if (next.flashcards && next.flashcards.length < state.flashcards.length) return 'Tarjeta eliminada';
+  if (next.cases && next.cases.length < state.cases.length) return 'Ficha eliminada';
+  return undefined;
+}
+
 interface AppContextType {
+  /** Lo último que se borró, mientras se pueda recuperar. */
+  undo: { label: string; run: () => void; dismiss: () => void } | null;
   state: AppState;
   /** Tema en pantalla: el de temporada, si toca, o el elegido. */
   activeTheme: ThemeId;
-  dispatch: React.Dispatch<Action>;
+  dispatch: (action: Action) => void;
   appReady: boolean;
   loadError: string;
   persistenceError: string;
@@ -192,7 +208,21 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, getDefaultState(defaultPhrases));
+  const [state, baseDispatch] = useReducer(reducer, getDefaultState(defaultPhrases));
+  const [removed, setRemoved] = useState<{ label: string; previous: AppState } | null>(null);
+  const latest = useRef(state);
+  useEffect(() => { latest.current = state; }, [state]);
+  /** Guarda el estado anterior a cada borrado. Cualquier otro cambio cierra la opción de deshacer. */
+  const dispatch = useCallback((action: Action) => {
+    const label = getDeletedLabel(latest.current, action);
+    setRemoved(label ? { label, previous: latest.current } : null);
+    baseDispatch(action);
+  }, []);
+  const undo = useMemo(() => removed && ({
+    label: removed.label,
+    run: () => { baseDispatch({ type: 'LOAD_STATE', payload: removed.previous }); setRemoved(null); },
+    dismiss: () => setRemoved(null),
+  }), [removed]);
   const [appReady, setAppReady] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [persistenceError, setPersistenceError] = useState('');
@@ -201,7 +231,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveQueue = useRef(Promise.resolve());
 
-  const today = getTodayInLima();
+  const today = getToday();
   const activeTheme = (state.settings.autoSeason && getSeasonTheme(today))
     || (state.settings.dailyTheme && getDailyTheme(today))
     || state.settings.theme;
@@ -219,7 +249,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       setAppReady(true);
     }
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
     let active = true;
@@ -239,7 +269,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [dispatch]);
 
   const retryPersistence = useCallback(async () => {
     setPersistenceError('');
@@ -265,7 +295,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setPersistenceError(error instanceof Error ? error.message : 'No se pudieron guardar los cambios.');
       throw error;
     }
-  }, []);
+  }, [dispatch]);
+
+  // Si hay otra pestaña abierta, sus cambios se ven aquí en vez de pisarse.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== LOCAL_DATA_KEY || !event.newValue) return;
+      try {
+        const data = parseSavedData(event.newValue, defaultPhrases);
+        skipSave.current = true;
+        dispatch({ type: 'LOAD_STATE', payload: data });
+      } catch (error) {
+        console.error('No se pudieron leer los cambios de otra pestaña.', error);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [dispatch]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -309,6 +355,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider value={{
       state,
       activeTheme,
+      undo,
       dispatch,
       appReady,
       loadError,

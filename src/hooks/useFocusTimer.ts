@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getTodayInLima } from '../utils/dates';
+import { getToday } from '../utils/dates';
 
 export type FocusMode = 'focus' | 'shortBreak' | 'longBreak' | 'breathing';
 export type FocusTimerMode = Exclude<FocusMode, 'breathing'>;
@@ -77,7 +77,7 @@ function defaultSettings(today: string): StoredFocusSettings {
 }
 
 function loadSettings(): StoredFocusSettings {
-  const today = getTodayInLima();
+  const today = getToday();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultSettings(today);
@@ -146,7 +146,7 @@ export default function useFocusTimer(): FocusTimerController {
   const totalSeconds = mode === 'breathing'
     ? stored.durations.breathing * 60
     : stored.durations[mode] * 60;
-  const today = getTodayInLima();
+  const today = getToday();
   const sessionsToday = stored.sessionDate === today ? stored.sessionsToday : 0;
 
   useEffect(() => {
@@ -161,7 +161,7 @@ export default function useFocusTimer(): FocusTimerController {
     setEndAt(null);
     setRemainingSeconds(0);
     if (completedMode === 'focus') {
-      const completedToday = getTodayInLima();
+      const completedToday = getToday();
       setStored((current) => ({
         ...current,
         sessionDate: completedToday,

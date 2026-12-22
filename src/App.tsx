@@ -10,7 +10,7 @@ import EventsView from './components/EventsView';
 import CoursesView from './components/CoursesView';
 import SongsView from './components/SongsView';
 import SettingsView from './components/SettingsView';
-import { getTodayInLima } from './utils/dates';
+import { getToday } from './utils/dates';
 import type { NavTab } from './types';
 import HomeView from './components/HomeView';
 import FocusView from './components/FocusView';
@@ -20,6 +20,7 @@ import NotesView from './components/NotesView';
 import StudyView, { type StudySection } from './components/StudyView';
 import Ambience from './components/Ambience';
 import PlayerBar from './components/PlayerBar';
+import UndoToast from './components/UndoToast';
 import usePlayer from './hooks/usePlayer';
 import useCloudSync from './hooks/useCloudSync';
 import useReminders from './hooks/useReminders';
@@ -41,7 +42,7 @@ function AppContent() {
   const [activeTab, setActiveTab] = useState<NavTab>('inicio');
   const [weekTargetDate, setWeekTargetDate] = useState<string | null>(null);
   const [navCollapsed, setNavCollapsed] = useState(false);
-  const [today, setToday] = useState(getTodayInLima);
+  const [today, setToday] = useState(getToday);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installCardDismissed, setInstallCardDismissed] = useState(false);
   const [serviceWorkerRegistration, setServiceWorkerRegistration] = useState<ServiceWorkerRegistration | null>(null);
@@ -53,7 +54,7 @@ function AppContent() {
   const appleMobile = /iPhone|iPad|iPod/i.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setToday(getTodayInLima()), 60_000);
+    const timer = window.setInterval(() => setToday(getToday()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -283,6 +284,7 @@ function AppContent() {
           {renderView()}
         </div>
       </main>
+      <UndoToast />
       <div className={`player-slot ${navCollapsed ? 'is-wide' : ''}`}><PlayerBar player={player} onOpen={() => navigateToTab('canciones')} /></div>
     </div>
   );

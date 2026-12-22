@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { formatDateLong, getTodayInLima } from '../utils/dates';
+import { formatDateLong, getToday } from '../utils/dates';
 import { getDaysUntil, getDueLabel, getQuickDates } from '../utils/deadlines';
 import DueMoon from './DueMoon';
 
@@ -10,7 +10,7 @@ interface DueDatePickerProps {
 
 export default function DueDatePicker({ value, onChange }: DueDatePickerProps) {
   const inputId = useId();
-  const today = getTodayInLima();
+  const today = getToday();
   const days = value ? getDaysUntil(value, today) : null;
   const options = [...getQuickDates(today), { label: 'Sin fecha', date: '' }];
 
