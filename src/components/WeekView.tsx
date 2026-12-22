@@ -28,16 +28,18 @@ function getWeekOffset(date: string): number {
 export default function WeekView({
   onNavigate,
   initialDate = getToday(),
+  initialMode = 'agenda',
 }: {
   onNavigate: (tab: NavTab) => void;
   initialDate?: string;
+  initialMode?: 'agenda' | 'schedule';
 }) {
   const { state } = useApp();
   const { toggleTask, toggleHabitToday, updateTask, updateEvent } = useAppActions();
   const [weekOffset, setWeekOffset] = useState(() => getWeekOffset(initialDate));
   const [selected, setSelected] = useState(initialDate);
   const [dropDate, setDropDate] = useState<string | null>(null);
-  const [mode, setMode] = useState<'agenda' | 'schedule'>('agenda');
+  const [mode, setMode] = useState<'agenda' | 'schedule'>(initialMode);
   const base = useMemo(() => {
     const date = new Date(`${getToday()}T12:00:00`);
     date.setDate(date.getDate() + weekOffset * 7);

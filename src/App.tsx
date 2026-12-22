@@ -33,6 +33,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 function AppContent() {
   const { state, appReady, loadError, persistenceError, retryLoad, retryPersistence } = useApp();
+  const [weekMode, setWeekMode] = useState<'agenda' | 'schedule'>('agenda');
   const focusTimer = useFocusTimer();
   const player = usePlayer();
   const cloud = useCloudSync();
@@ -170,7 +171,10 @@ function AppContent() {
   };
 
   const navigateToTab = (tab: NavTab) => {
-    if (tab === 'semana') setWeekTargetDate(null);
+    if (tab === 'semana') {
+      setWeekTargetDate(null);
+      setWeekMode('agenda');
+    }
     openTab(tab);
   };
 
@@ -210,17 +214,20 @@ function AppContent() {
         <HomeView
           onNavigate={navigateToTab}
           onReviewCards={openCards}
+          onOpenSchedule={() => { setWeekTargetDate(null); setWeekMode('schedule'); openTab('semana'); }}
+          inCloud={Boolean(cloud.email)}
           player={player}
           showInstallCard={androidChrome && Boolean(installPrompt) && !installCardDismissed}
           onInstall={() => void installApp()}
           onDismissInstallCard={() => setInstallCardDismissed(true)}
         />
       );
-      case 'semana': return <WeekView onNavigate={navigateToTab} initialDate={weekTargetDate ?? today} />;
+      case 'semana': return <WeekView onNavigate={navigateToTab} initialDate={weekTargetDate ?? today} initialMode={weekMode} />;
       case 'calendario': return (
         <CalendarView
           onNavigateToWeek={(date) => {
             setWeekTargetDate(date);
+            setWeekMode('agenda');
             openTab('semana');
           }}
           onNavigateToNotes={() => openTab('notas')}

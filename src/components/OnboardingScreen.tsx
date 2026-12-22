@@ -106,7 +106,7 @@ export default function OnboardingScreen() {
             Todo es opcional y se guarda solo en este navegador.{' '}
             <button type="button" className="font-medium text-primary underline underline-offset-4" onClick={() => file.current?.click()}>Ya tengo una copia</button>
           </p>
-          <input ref={file} type="file" accept="application/json,.json" className="hidden" aria-label="Archivo de copia" onChange={(event) => void restore(event.currentTarget.files?.[0])} />
+          <input ref={file} type="file" accept="application/json,text/plain,.json,.txt" className="hidden" aria-label="Archivo de copia" onChange={(event) => void restore(event.currentTarget.files?.[0])} />
           {error && <p role="alert" className="text-sm text-ink">{error}</p>}
         </form>
       </div>

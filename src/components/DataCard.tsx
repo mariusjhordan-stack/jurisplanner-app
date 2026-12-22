@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { Download, Upload } from 'lucide-react';
+import { Download, Send, Upload } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
+import { canShareBackup } from '../utils/backup';
 import { parseBackup } from '../store/storage';
 import type { AppState } from '../types';
 import { formatDateShort, getToday } from '../utils/dates';
@@ -19,7 +20,7 @@ function describe(state: AppState): string[] {
   ];
 }
 
-export default function DataCard({ onExport, lastBackup, message, inCloud }: { onExport: () => void; lastBackup: string | null; message: string; inCloud: boolean }) {
+export default function DataCard({ onExport, onShare, lastBackup, message, inCloud }: { onExport: () => void; onShare: () => void; lastBackup: string | null; message: string; inCloud: boolean }) {
   const { state } = useApp();
   const { replaceAppData } = useAppActions();
   const input = useRef<HTMLInputElement>(null);
@@ -61,8 +62,9 @@ export default function DataCard({ onExport, lastBackup, message, inCloud }: { o
       </ul>
       <div className="mt-5 flex flex-wrap items-center gap-2">
         <button type="button" className="btn-primary inline-flex items-center gap-2 text-sm" onClick={onExport}><Download size={16} aria-hidden="true" /> Descargar copia</button>
+        {canShareBackup() && <button type="button" className="btn-secondary inline-flex items-center gap-2 text-sm" onClick={onShare}><Send size={16} aria-hidden="true" /> Enviar a otro dispositivo</button>}
         <button type="button" className="btn-secondary inline-flex items-center gap-2 text-sm" onClick={() => input.current?.click()}><Upload size={16} aria-hidden="true" /> Restaurar copia</button>
-        <input ref={input} type="file" accept="application/json,.json" className="hidden" aria-label="Archivo de copia" onChange={(event) => void read(event.currentTarget.files?.[0])} />
+        <input ref={input} type="file" accept="application/json,text/plain,.json,.txt" className="hidden" aria-label="Archivo de copia" onChange={(event) => void read(event.currentTarget.files?.[0])} />
         <span className="text-sm text-muted">{lastBackup ? `Última copia: ${lastBackup === getToday() ? 'hoy' : formatDateShort(lastBackup)}` : 'Todavía no descargas ninguna copia.'}</span>
       </div>
       <p className="mt-3 text-sm text-muted">La copia no incluye los archivos de música que subiste.</p>

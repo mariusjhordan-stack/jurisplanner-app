@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, CalendarDays, Check, Clock3, ClipboardList, Download, GraduationCap, Heart, Layers, LayoutDashboard, Palette, Pause, Play, Plus, Sprout, X } from 'lucide-react';
+import { ArrowRight, Check, Clock3, ClipboardList, Download, Heart, Layers, LayoutDashboard, Palette, Pause, Play, Plus, X } from 'lucide-react';
 import type { NavTab } from '../types';
 import { useApp, useAppActions } from '../context/AppContext';
 import CampusScene from './CampusScene';
 import { getLocucion } from '../data/locuciones';
+import BackupReminder from './BackupReminder';
+import FirstSteps from './FirstSteps';
 import HomeCustomizer from './HomeCustomizer';
 import { HOME_BLOCKS, type HomeBlock } from '../utils/homeLayout';
 import HabitMark from './HabitMark';
@@ -23,13 +25,15 @@ import { getCurrentTime, getWeekday, isClassInProgress, SCHEDULE_CLASS_TYPES, ti
 interface HomeViewProps {
   onNavigate: (tab: NavTab) => void;
   onReviewCards: () => void;
+  onOpenSchedule: () => void;
+  inCloud: boolean;
   player: PlayerController;
   showInstallCard: boolean;
   onInstall: () => void;
   onDismissInstallCard: () => void;
 }
 
-export default function HomeView({ onNavigate, onReviewCards, player, showInstallCard, onInstall, onDismissInstallCard }: HomeViewProps) {
+export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, inCloud, player, showInstallCard, onInstall, onDismissInstallCard }: HomeViewProps) {
   const { state, activeTheme } = useApp();
   const { toggleTask, toggleHabitToday, updateSettings } = useAppActions();
   const [customizing, setCustomizing] = useState(false);
@@ -356,28 +360,13 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
 
       {customizing && hasData && <HomeCustomizer layout={layout} onChange={(homeLayout) => updateSettings({ homeLayout })} onClose={() => setCustomizing(false)} />}
 
+      <FirstSteps onNavigate={onNavigate} onOpenSchedule={onOpenSchedule} />
+      {!inCloud && <BackupReminder />}
+
       {!hasData ? (
-        <div className="grid gap-5 lg:grid-cols-12">
-          <section className="card sm:!p-7 lg:col-span-7">
-            <h2 className="text-3xl text-ink">Empieza hoy</h2>
-            <p className="mt-2 text-sm text-muted">Elige por dónde quieres empezar.</p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {[
-                { label: 'Añadir tarea', tab: 'tareas' as const, icon: Plus },
-                { label: 'Preparar un examen', tab: 'estudio' as const, icon: GraduationCap },
-                { label: 'Crear hábito', tab: 'habitos' as const, icon: Sprout },
-                { label: 'Ver mi semana', tab: 'semana' as const, icon: CalendarDays },
-              ].map((shortcut) => (
-                <button type="button" key={shortcut.tab} onClick={() => onNavigate(shortcut.tab)} className="flex items-center justify-between gap-3 rounded-2xl border border-token bg-soft px-4 py-5 text-left transition-colors hover-surface">
-                  <span className="text-sm font-medium text-ink">{shortcut.label}</span>
-                  <shortcut.icon size={18} className="shrink-0 text-primary" aria-hidden="true" />
-                </button>
-              ))}
-            </div>
-          </section>
-          <section className="card flex flex-col justify-center bg-surface-2 sm:!p-7 lg:col-span-5">
-            {daily}
-          </section>
+        <div className="home-blocks">
+          <div data-wide>{blocks.consejo}</div>
+          <div data-wide>{blocks.musica}</div>
         </div>
       ) : (
         <div className="home-blocks">
@@ -386,7 +375,6 @@ export default function HomeView({ onNavigate, onReviewCards, player, showInstal
           ))}
         </div>
       )}
-      {!hasData && <div className="mt-5">{blocks.musica}</div>}
     </div>
   );
 }

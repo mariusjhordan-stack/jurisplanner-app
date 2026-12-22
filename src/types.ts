@@ -131,6 +131,8 @@ export interface Settings {
   /** Nieve, pétalos y demás por toda la pantalla. */
   effects: boolean;
   homeLayout: HomeLayout;
+  /** Ocultó la guía de primeros pasos. */
+  guideHidden: boolean;
   selectedCiclo: number | null;
   gradingScaleMax: number;
   passingGrade: number;

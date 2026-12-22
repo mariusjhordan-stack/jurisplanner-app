@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
-import { createBackup } from '../store/storage';
+import { downloadBackup, getLastBackup, shareBackup } from '../utils/backup';
 import PageHeader from './PageHeader';
 import ProfileFields, { type Profile } from './ProfileFields';
 import ThemePicker from './ThemePicker';
@@ -12,8 +12,6 @@ import { GRADING_PRESETS } from '../utils/grading';
 import CloudCard from './CloudCard';
 import RemindersCard from './RemindersCard';
 import type { CloudController } from '../hooks/useCloudSync';
-
-const LAST_BACKUP_KEY = 'jurisplanner-last-backup';
 
 interface SettingsViewProps {
   cloud: CloudController;
@@ -116,24 +114,27 @@ function ProfileCard({ initial, onSave }: { initial: Profile; onSave: (profile: 
 export default function SettingsView({ cloud, installAvailable, installInstructions, onInstall }: SettingsViewProps) {
   const { state } = useApp();
   const { updateSettings, updatePhrases, clearAppData } = useAppActions();
-  const [lastBackup, setLastBackup] = useState(() => localStorage.getItem(LAST_BACKUP_KEY));
+  const [lastBackup, setLastBackup] = useState(getLastBackup);
   const [backupMessage, setBackupMessage] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const exportBackup = () => {
     try {
-      const backup = new Blob([createBackup(state)], { type: 'application/json' });
-      const url = URL.createObjectURL(backup);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `jurisplanner-copia-${getToday()}.json`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
-      localStorage.setItem(LAST_BACKUP_KEY, getToday());
+      downloadBackup(state);
       setLastBackup(getToday());
       setBackupMessage('Copia descargada.');
     } catch {
       setBackupMessage('No se pudo descargar la copia.');
+    }
+  };
+
+  const sendBackup = async () => {
+    try {
+      if (!await shareBackup(state)) return;
+      setLastBackup(getToday());
+      setBackupMessage('Copia enviada. En el otro dispositivo, elige Restaurar copia.');
+    } catch {
+      setBackupMessage('No se pudo enviar. Descarga la copia y envíala tú.');
     }
   };
 
@@ -153,7 +154,7 @@ export default function SettingsView({ cloud, installAvailable, installInstructi
       <PageHeader scene="ajustes" title="Ajustes" subtitle="Tu perfil, tu tema, tus notas y tus copias de seguridad." />
 
       <ProfileCard key={`${state.settings.name}|${state.settings.career}|${state.settings.legalTools}`} initial={state.settings} onSave={updateSettings} />
-      <DataCard onExport={exportBackup} lastBackup={lastBackup} message={backupMessage} inCloud={Boolean(cloud.email)} />
+      <DataCard onExport={exportBackup} onShare={() => void sendBackup()} lastBackup={lastBackup} message={backupMessage} inCloud={Boolean(cloud.email)} />
       <ThemePicker />
 
       <div className="items-start gap-4 md:columns-2 [&>*]:break-inside-avoid">
