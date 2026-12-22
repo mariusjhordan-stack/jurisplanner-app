@@ -3,6 +3,7 @@ import { BookOpen, CalendarClock, ClipboardList, FileText, Layers, ListTodo, Mus
 import { useApp, useAppActions } from '../context/AppContext';
 import type { NavTab } from '../types';
 import { formatDateShort, getToday } from '../utils/dates';
+import { parseQuickDate } from '../utils/quickDate';
 
 interface Result { id: string; title: string; detail: string; icon: LucideIcon; action: () => void }
 
@@ -51,8 +52,14 @@ export default function QuickFinder({ tabs, onNavigate, onOpenCards, onClose }: 
       ...state.habits.filter((habit) => matches(habit.name)).slice(0, 4).map((habit) => ({ id: habit.id, title: habit.name, detail: 'Hábito', icon: Sprout, action: () => onNavigate('habitos') })),
       ...state.songs.filter((song) => matches(song.titulo, song.artista)).slice(0, 4).map((song) => ({ id: `song-${song.id}`, title: song.titulo, detail: song.artista || 'Música', icon: Music2, action: () => onNavigate('canciones') })),
     ];
-    const create: Result = { id: 'create', title: `Crear tarea «${title}»`, detail: 'Para hoy', icon: Plus, action: () => { addTask({ title, completed: false, dueDate: today, priority: 'media', tagId: 'personal' }); onNavigate('tareas'); } };
-    return [...sections, ...found, create];
+    const create = (taskTitle: string, date: string, detail: string): Result => ({
+      id: `create-${date}-${taskTitle.length}`, title: `Crear tarea «${taskTitle}»`, detail, icon: Plus,
+      action: () => { addTask({ title: taskTitle, completed: false, dueDate: date, priority: 'media', tagId: 'personal' }); onNavigate('tareas'); },
+    });
+    const dated = parseQuickDate(title, today);
+    const creations = [...(dated ? [create(dated.title, dated.date, `Para ${formatDateShort(dated.date)}`)] : []), create(title, today, 'Para hoy')];
+    // Si escribió una fecha, lo más probable es que quiera crear la tarea.
+    return dated ? [...creations, ...sections, ...found] : [...sections, ...found, ...creations];
   }, [addTask, onNavigate, onOpenCards, state, tabs, text]);
 
   const choose = (result: Result | undefined) => {
@@ -85,7 +92,7 @@ export default function QuickFinder({ tabs, onNavigate, onOpenCards, onClose }: 
             aria-controls="finder-list"
             aria-activedescendant={results.length ? `finder-${active}` : undefined}
             aria-label="Buscar o crear una tarea"
-            placeholder="Busca algo o escribe una tarea nueva"
+            placeholder="Busca, o escribe «informe viernes»"
             className="min-h-14 min-w-0 flex-1 bg-transparent text-base text-ink outline-none"
             value={text}
             maxLength={160}

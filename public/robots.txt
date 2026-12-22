@@ -1,2 +1,7 @@
+# Las vistas previas de los enlaces sí pueden leer la página.
+User-agent: facebookexternalhit
+User-agent: Twitterbot
+Allow: /
+
 User-agent: *
 Disallow: /

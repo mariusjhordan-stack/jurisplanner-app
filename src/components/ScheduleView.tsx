@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Clock3, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Clock3, ImageDown, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
 import type { ScheduleClass, ScheduleClassType } from '../types';
 import { formatDateShort, getToday } from '../utils/dates';
 import { getCourseColorStyle } from '../utils/courseColors';
 import { getGradeCourses } from '../utils/gradebook';
+import { createScheduleImage, deliverImage } from '../utils/scheduleImage';
 import {
   getCurrentTime,
   getScheduleConflicts,
@@ -61,6 +62,8 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ScheduleForm>(EMPTY_FORM);
+  const [drawing, setDrawing] = useState(false);
+  const [imageError, setImageError] = useState('');
   const [formError, setFormError] = useState('');
   const [now, setNow] = useState(() => new Date());
   const currentTime = getCurrentTime(now);
@@ -161,6 +164,21 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
     setScheduleRange({ ...state.scheduleRange, [key]: value });
   };
 
+  const saveImage = async () => {
+    setDrawing(true);
+    setImageError('');
+    try {
+      const { name } = state.settings;
+      const allCourses = new Map(state.tags.map((tag) => [tag.id, tag]));
+      await deliverImage(await createScheduleImage(state.scheduleClasses, allCourses, name ? `Horario de ${name}` : 'Mi horario'), 'mi-horario.png');
+    } catch (error) {
+      console.error('No se pudo crear la imagen del horario.', error);
+      setImageError('No se pudo crear la imagen. Inténtalo de nuevo.');
+    } finally {
+      setDrawing(false);
+    }
+  };
+
   const renderClassBlock = (scheduleClass: ScheduleClass, date: string) => {
     const course = coursesById.get(scheduleClass.courseId);
     const start = Math.max(timeToMinutes(scheduleClass.startTime), rangeStart);
@@ -224,12 +242,18 @@ export default function ScheduleView({ dates, selectedDate, onSelectDate }: Sche
               ))}
             </select>
           </label>
+          {state.scheduleClasses.length > 0 && (
+            <button type="button" onClick={() => void saveImage()} disabled={drawing} className="btn-secondary inline-flex items-center gap-2 text-sm">
+              <ImageDown size={16} aria-hidden="true" /> {drawing ? 'Creando imagen' : 'Guardar imagen'}
+            </button>
+          )}
           <button type="button" onClick={openNewForm} className="btn-primary hidden items-center gap-2 text-sm sm:inline-flex">
             <Plus size={16} aria-hidden="true" /> Añadir clase
           </button>
         </div>
       </div>
 
+      {imageError && <p role="alert" className="mb-3 text-sm text-ink">{imageError}</p>}
       {conflicts.length > 0 && (
         <p role="status" className="mb-3 rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm text-ink">
           Hay {conflicts.length} superposición{conflicts.length === 1 ? '' : 'es'} en tu horario. Revisa las clases resaltadas.
