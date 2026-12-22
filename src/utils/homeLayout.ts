@@ -4,7 +4,7 @@ export const HOME_BLOCKS = [
   { id: 'racha', label: 'Racha actual', wide: false },
   { id: 'consejo', label: 'Consejo del día', wide: false },
   { id: 'habitos', label: 'Hábitos de hoy', wide: false },
-  { id: 'frase', label: 'Tu frase', wide: false },
+  { id: 'frase', label: 'Tu frase', wide: true },
   { id: 'semana', label: 'Tu progreso', wide: true },
   { id: 'musica', label: 'Música', wide: true },
 ] as const;

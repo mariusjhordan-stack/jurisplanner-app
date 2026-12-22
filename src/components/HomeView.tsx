@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, Clock3, ClipboardList, Download, Heart, Layers, LayoutDashboard, Palette, Pause, Play, Plus, X } from 'lucide-react';
+import { Check, Clock3, ClipboardList, Download, Layers, LayoutDashboard, Palette, Pause, Play, Plus, X } from 'lucide-react';
 import type { NavTab } from '../types';
 import { useApp, useAppActions } from '../context/AppContext';
 import CampusScene from './CampusScene';
@@ -8,6 +8,7 @@ import BackupReminder from './BackupReminder';
 import FirstSteps from './FirstSteps';
 import HomeCustomizer from './HomeCustomizer';
 import { HOME_BLOCKS, type HomeBlock } from '../utils/homeLayout';
+import HabitSky from './HabitSky';
 import HabitMark from './HabitMark';
 import { getTecnica } from '../data/tecnicas';
 import { getEmblem } from '../utils/career';
@@ -49,7 +50,6 @@ export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, in
     completed: habit.completedDates.includes(today),
   }));
   const completedHabits = todayHabits.filter((habit) => habit.completed).length;
-  const habitProgress = todayHabits.length ? Math.round((completedHabits / todayHabits.length) * 100) : 0;
   const currentStreak = Math.max(0, ...state.habits.map((habit) => getStreakCount(habit.completedDates)), 0);
   const hasData = state.tasks.length > 0 || state.habits.length > 0 || state.events.length > 0 || state.evaluations.length > 0 || state.scheduleClasses.length > 0;
   const gradeCourses = getGradeCourses(state.tags, state.settings.selectedCiclo);
@@ -174,31 +174,7 @@ export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, in
           )}
         </section>
     ),
-    racha: state.habits.length > 0 && (
-        <section className="card flex flex-col justify-center bg-primary-soft">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-2xl text-ink">Racha actual</h2>
-              <p className="flex items-baseline gap-2 text-ink">
-                <span className="font-serif text-5xl">{currentStreak}</span>
-                <span className="text-sm">{currentStreak === 1 ? 'día' : 'días'}</span>
-              </p>
-            </div>
-            <div className="mb-2 mt-5 flex items-center justify-between text-sm text-ink">
-              <span>Hábitos de hoy</span>
-              <span>{completedHabits} de {todayHabits.length}</span>
-            </div>
-            <div
-              className="h-2 overflow-hidden rounded-full bg-surface"
-              role="progressbar"
-              aria-label="Hábitos completados hoy"
-              aria-valuenow={habitProgress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${habitProgress}%` }} />
-            </div>
-          </section>
-    ),
+    racha: state.habits.length > 0 && <HabitSky habits={state.habits} today={today} streak={currentStreak} />,
     consejo: <section className="card flex flex-col justify-center sm:!p-7">{daily}</section>,
     habitos: state.habits.length > 0 && (
         <section className="card flex flex-col">
@@ -242,21 +218,9 @@ export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, in
         </section>
     ),
     frase: phrase && (
-        <section className="card flex min-h-56 flex-col justify-between bg-surface-2">
-          <div>
-            <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-2xl bg-surface/80 text-primary">
-              <Heart size={20} strokeWidth={1.5} aria-hidden="true" />
-            </div>
-            <p className="section-eyebrow text-primary">Un recordatorio amable</p>
-            {phrase ? (
-              <p className="mt-3 font-serif text-xl italic leading-relaxed text-ink">«{phrase}»</p>
-            ) : (
-              <p className="mt-3 text-sm leading-relaxed text-muted">Añade una frase personal para encontrarla aquí cuando la necesites.</p>
-            )}
-          </div>
-          <button type="button" className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary" onClick={() => onNavigate('ajustes')}>
-            {phrase ? 'Editar frases' : 'Añadir una frase'} <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
-          </button>
+        <section className="card night-panel phrase-band">
+          <p className="font-serif italic">«{phrase}»</p>
+          <button type="button" className="btn-night" onClick={() => onNavigate('ajustes')}>Editar frases</button>
         </section>
     ),
     semana: (state.tasks.length > 0 || state.habits.length > 0) && (

@@ -8,12 +8,14 @@ import { getDaysUntil, getDueLabel } from '../utils/deadlines';
 import DueMoon from './DueMoon';
 import PageHeader from './PageHeader';
 import { getCourseColorStyle } from '../utils/courseColors';
+import { useExternalEvents } from '../utils/externalCalendar';
 import AddToCalendarButton from './AddToCalendarButton';
 import EditDelete from './EditDelete';
 
 export default function EventsView() {
   const { state } = useApp();
   const { addEvent, updateEvent, deleteEvent } = useAppActions();
+  const externalEvents = useExternalEvents();
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const [showForm, setShowForm] = useState(false);
@@ -57,12 +59,18 @@ export default function EventsView() {
     setShowForm(false);
   };
 
-  const sortedEvents = [...state.events].sort((a, b) => {
+  const externalNames = new Map<string, string>();
+  const external = [...externalEvents.values()].flat().map((event): CalendarEvent => {
+    externalNames.set(event.id, event.calendar);
+    return { id: event.id, title: event.title, date: event.date, time: event.time, endTime: event.endTime, tagId: '', type: 'otro' };
+  });
+  const today = getToday();
+  const soon = new Date(Date.parse(`${today}T12:00:00Z`) + 60 * 86_400_000).toISOString().slice(0, 10);
+  const sortedEvents = [...state.events, ...external.filter((event) => event.date >= today && event.date <= soon)].sort((a, b) => {
     if (a.date !== b.date) return a.date.localeCompare(b.date);
     return a.time.localeCompare(b.time);
   });
 
-  const today = getToday();
   const upcoming = sortedEvents.filter((event) => event.date >= today);
   const past = sortedEvents.filter((event) => event.date < today).reverse();
   const next = upcoming[0];
@@ -108,7 +116,7 @@ export default function EventsView() {
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="text-xs text-muted">
-                        {event.time}{event.endTime ? ` – ${event.endTime}` : ''}
+                        {event.time || 'Todo el día'}{event.endTime ? ` – ${event.endTime}` : ''}
                       </span>
                       {tag && (
                         <span className="tag text-[10px]" style={getCourseColorStyle(tag.color, tag.id)}>
@@ -118,9 +126,9 @@ export default function EventsView() {
                     </div>
                   </div>
 
-                  <AddToCalendarButton entry={{ kind: 'event', event }} />
-
-                  <EditDelete name={event.title} onEdit={() => openForm(event)} onDelete={() => removeEvent(event.id)} />
+                  {externalNames.has(event.id)
+                    ? <span className="text-sm text-muted">{externalNames.get(event.id)}</span>
+                    : <><AddToCalendarButton entry={{ kind: 'event', event }} /><EditDelete name={event.title} onEdit={() => openForm(event)} onDelete={() => removeEvent(event.id)} /></>}
                 </div>
               );
             })}
@@ -149,7 +157,7 @@ export default function EventsView() {
           <section className="flex items-center gap-5 sm:gap-7">
             <DueMoon days={getDaysUntil(next.date, today)} size={96} className="outlook-moon" />
             <div className="min-w-0 flex-1">
-              <p className="outlook-soft text-sm">{getDueLabel(getDaysUntil(next.date, today))}, a las {next.time}</p>
+              <p className="outlook-soft text-sm">{getDueLabel(getDaysUntil(next.date, today))}{next.time ? `, a las ${next.time}` : ''}</p>
               <h2 className="mt-1 break-words text-2xl leading-tight sm:text-3xl">{next.title}</h2>
             </div>
           </section>
@@ -192,7 +200,7 @@ export default function EventsView() {
         </details>
       )}
 
-      {state.events.length === 0 && (
+      {sortedEvents.length === 0 && (
         <EmptyScene title="Tu agenda está libre" action={<button type="button" onClick={() => openForm()} className="btn-night is-lit"><Plus size={15} aria-hidden="true" /> Añadir evento</button>}>
           Anota clases especiales, salidas o fechas que no quieres olvidar.
         </EmptyScene>

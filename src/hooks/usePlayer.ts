@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import type { Song } from '../types';
 import { audio } from '../utils/audio';
-import { getSongAudio, isPlayable } from '../utils/songs';
+import type { VideoPlayer } from '../utils/youtube';
+import { getSongAudio, getSongKind, isPlayable } from '../utils/songs';
 import { SOUNDS } from '../utils/sounds';
 
 const MEMORY_KEY = 'jurisplanner-player';
@@ -31,8 +32,11 @@ export default function usePlayer() {
   const { state, appReady } = useApp();
   const [memory, setMemory] = useState(readMemory);
   const [currentId, setCurrentId] = useState(memory.lastId);
-  /** Emisora que se escucha antes de guardarla. */
-  const [preview, setPreview] = useState<Song | null>(null);
+  /** Lo que se escucha sin guardar: una emisora o los resultados del catálogo. */
+  const [preview, setPreview] = useState<Song[]>([]);
+  /** El video se monta solo cuando la persona toca reproducir. */
+  const [videoOn, setVideoOn] = useState(false);
+  const videoPlayer = useRef<VideoPlayer | null>(null);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -44,10 +48,11 @@ export default function usePlayer() {
   const reconnectTimer = useRef<number | undefined>(undefined);
 
   const songs = state.songs;
-  const queue = useMemo(() => songs.filter(isPlayable), [songs]);
+  const library = useMemo(() => songs.filter(isPlayable), [songs]);
+  const queue = useMemo(() => (preview.some((song) => song.id === currentId) ? preview : library), [currentId, library, preview]);
   const current = useMemo(
-    () => [...queue, ...SOUNDS, ...(preview ? [preview] : [])].find((song) => song.id === currentId) ?? null,
-    [currentId, preview, queue],
+    () => [...library, ...SOUNDS, ...preview].find((song) => song.id === currentId) ?? null,
+    [currentId, library, preview],
   );
 
   const play = useCallback(async (song: Song) => {
@@ -56,9 +61,18 @@ export default function usePlayer() {
     setError('');
     setLoading(true);
     setCurrentId(song.id);
-    setPreview((value) => (value?.id === song.id ? value : null));
+    setPreview((value) => (value.some((item) => item.id === song.id) ? value : []));
     setMemory((value) => ({ ...value, lastId: song.id }));
     audio.pause();
+    const isVideo = getSongKind(song) === 'video';
+    setVideoOn(isVideo);
+    if (isVideo) {
+      audio.removeAttribute('src');
+      loadedKey.current = '';
+      // Si ya está montado es el mismo video: basta con seguir.
+      videoPlayer.current?.playVideo();
+      return;
+    }
     try {
       const source = await getSongAudio(song);
       if (turn !== attempt.current) return;
@@ -99,6 +113,11 @@ export default function usePlayer() {
 
   const toggle = useCallback(() => {
     if (!current) return;
+    if (videoOn && videoPlayer.current) {
+      if (playing) videoPlayer.current.pauseVideo();
+      else videoPlayer.current.playVideo();
+      return;
+    }
     if (!audio.paused || loading) {
       attempt.current += 1;
       window.clearTimeout(reconnectTimer.current);
@@ -110,7 +129,7 @@ export default function usePlayer() {
       // Una radio en pausa se abre de nuevo para escuchar el directo y no lo que quedó guardado.
       void play(current);
     }
-  }, [current, loading, play]);
+  }, [current, loading, play, playing, videoOn]);
 
   const close = useCallback(() => {
     attempt.current += 1;
@@ -119,7 +138,8 @@ export default function usePlayer() {
     audio.removeAttribute('src');
     loadedKey.current = '';
     setCurrentId(null);
-    setPreview(null);
+    setVideoOn(false);
+    setPreview([]);
     setPlaying(false);
     setLoading(false);
     setError('');
@@ -138,12 +158,26 @@ export default function usePlayer() {
 
   useEffect(() => {
     audio.volume = memory.volume;
+    videoPlayer.current?.setVolume(memory.volume * 100);
     try {
       localStorage.setItem(MEMORY_KEY, JSON.stringify(memory));
     } catch {
       // El volumen y el orden no son imprescindibles.
     }
   }, [memory]);
+
+  const finish = useCallback(() => {
+    const isLast = queue.at(-1)?.id === currentId;
+    if (memory.repeat === 'una' || (memory.repeat === 'todas' && queue.length === 1)) {
+      if (videoPlayer.current) {
+        videoPlayer.current.seekTo(0, true);
+        videoPlayer.current.playVideo();
+      } else {
+        audio.currentTime = 0;
+        void audio.play();
+      }
+    } else if (memory.repeat === 'todas' || memory.shuffle || !isLast) step(1);
+  }, [currentId, memory.repeat, memory.shuffle, queue, step]);
 
   useEffect(() => {
     const events: Record<string, () => void> = {
@@ -156,13 +190,7 @@ export default function usePlayer() {
       },
       waiting: () => setLoading(true),
       pause: () => setPlaying(false),
-      ended: () => {
-        const isLast = queue.at(-1)?.id === currentId;
-        if (memory.repeat === 'una' || (memory.repeat === 'todas' && queue.length === 1)) {
-          audio.currentTime = 0;
-          void audio.play();
-        } else if (memory.repeat === 'todas' || memory.shuffle || !isLast) step(1);
-      },
+      ended: finish,
       error: () => {
         if (!current || !audio.getAttribute('src')) return;
         setPlaying(false);
@@ -184,14 +212,14 @@ export default function usePlayer() {
     };
     Object.entries(events).forEach(([name, handler]) => audio.addEventListener(name, handler));
     return () => Object.entries(events).forEach(([name, handler]) => audio.removeEventListener(name, handler));
-  }, [current, currentId, memory.repeat, memory.shuffle, play, queue, step]);
+  }, [current, finish, play, queue, step]);
 
   // Controles de la pantalla de bloqueo y del teclado.
   useEffect(() => {
     if (!('mediaSession' in navigator)) return undefined;
     const session = navigator.mediaSession;
     session.metadata = current
-      ? new MediaMetadata({ title: current.titulo, artist: current.artista, album: 'JurisPlanner', artwork: [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] })
+      ? new MediaMetadata({ title: current.titulo, artist: current.artista, album: 'JurisPlanner', artwork: [current.portada ? { src: current.portada, sizes: '480x480' } : { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] })
       : null;
     session.playbackState = !current ? 'none' : playing ? 'playing' : 'paused';
     const many = queue.length > 1;
@@ -202,17 +230,43 @@ export default function usePlayer() {
     return undefined;
   }, [current, playing, queue.length, step, toggle]);
 
+  const video = {
+    ready: (player: VideoPlayer) => {
+      videoPlayer.current = player;
+      player.setVolume(memory.volume * 100);
+      setLoading(false);
+    },
+    // Estados de YouTube: 0 terminó, 1 suena, 2 en pausa, 3 cargando.
+    change: (value: number) => {
+      if (value === 0) { setPlaying(false); finish(); }
+      if (value === 1) { failures.current = 0; setError(''); setPlaying(true); setLoading(false); }
+      if (value === 2) setPlaying(false);
+      if (value === 3) setLoading(true);
+    },
+    fail: (code: number) => {
+      setPlaying(false);
+      setLoading(false);
+      setError(code === 101 || code === 150 ? 'Este video no se puede reproducir fuera de YouTube. Búscalo en el catálogo.' : 'YouTube no pudo abrir este video.');
+      failures.current += 1;
+      if (queue.length > 1 && failures.current < queue.length) reconnectTimer.current = window.setTimeout(() => step(1), 3500);
+    },
+    gone: () => {
+      videoPlayer.current = null;
+      setPlaying(false);
+    },
+  };
+
   return {
-    songs, current, playing, loading, error, toggle, close,
+    video, videoOn, songs, current, playing, loading, error, toggle, close,
     play: (song: Song) => void play(song),
-    /** Escucha una emisora que todavía no está guardada. */
-    tryOut: (song: Song) => {
+    /** Escucha algo que todavía no está guardado, seguido del resto de la lista. */
+    tryOut: (song: Song, list: Song[] = [song]) => {
+      setPreview(list);
       void play(song);
-      setPreview(song);
     },
     next: () => step(1),
     previous: () => {
-      if (audio.currentTime > 4 && Number.isFinite(audio.duration)) audio.currentTime = 0;
+      if (!videoOn && audio.currentTime > 4 && Number.isFinite(audio.duration)) audio.currentTime = 0;
       else step(-1);
     },
     hasMany: queue.length > 1,

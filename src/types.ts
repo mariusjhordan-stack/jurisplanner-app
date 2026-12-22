@@ -169,4 +169,7 @@ export interface Song {
   /** Enlace, «archivo:<id>» para un audio guardado en el dispositivo o «sonido:<tipo>». */
   url: string;
   favorita: boolean;
+  /** Imagen y página del artista, en las canciones del catálogo. */
+  portada?: string;
+  pagina?: string;
 }

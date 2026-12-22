@@ -8,6 +8,20 @@ const serviceWorkerVersion = process.env.VERCEL_GIT_COMMIT_SHA ?? Date.now().toS
 
 export default defineConfig({
   plugins: [
+    {
+      // En desarrollo atiende /api/calendar con la misma función que usa Vercel.
+      name: 'calendar-api',
+      configureServer(server) {
+        server.middlewares.use('/api/calendar', async (request, response) => {
+          const { POST } = await server.ssrLoadModule('/api/calendar.js')
+          const chunks: Buffer[] = []
+          for await (const chunk of request) chunks.push(chunk as Buffer)
+          const result: Response = await POST(new Request('http://localhost/api/calendar', { method: 'POST', body: Buffer.concat(chunks) }))
+          response.writeHead(result.status, Object.fromEntries(result.headers))
+          response.end(await result.text())
+        })
+      },
+    },
     react(),
     tailwindcss(),
     {

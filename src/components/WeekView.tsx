@@ -1,5 +1,5 @@
 import { useMemo, useState, type DragEvent } from 'react';
-import { CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardList, Clock3, Plus } from 'lucide-react';
+import { CalendarClock, CalendarSync, Check, ChevronLeft, ChevronRight, ClipboardList, Clock3, Plus } from 'lucide-react';
 import type { NavTab } from '../types';
 import { useApp, useAppActions } from '../context/AppContext';
 import { formatDate, formatDateLong, formatDateShort, getDayNumber, getDayShort, getWeekDates, isToday, getToday } from '../utils/dates';
@@ -11,6 +11,7 @@ import HabitMark from './HabitMark';
 import { animateCompletion } from '../utils/completionAnimation';
 import { getGradeCourses } from '../utils/gradebook';
 import { getWeekday, SCHEDULE_CLASS_TYPES } from '../utils/schedule';
+import { useExternalEvents } from '../utils/externalCalendar';
 import QuickTask from './QuickTask';
 import ScheduleView from './ScheduleView';
 
@@ -52,7 +53,10 @@ export default function WeekView({
   );
   const gradeCoursesById = useMemo(() => new Map(gradeCourses.map((course) => [course.id, course])), [gradeCourses]);
 
+  const externalEvents = useExternalEvents();
+
   const getDayItems = (date: string) => ({
+    external: externalEvents.get(date) ?? [],
     events: state.events.filter((event) => event.date === date).sort((a, b) => a.time.localeCompare(b.time)),
     scheduleClasses: state.scheduleClasses
       .filter((scheduleClass) => scheduleClass.day === getWeekday(date))
@@ -65,7 +69,7 @@ export default function WeekView({
   });
 
   const renderAgenda = (date: string) => {
-    const { events, scheduleClasses, tasks, evaluations, habits } = getDayItems(date);
+    const { external, events, scheduleClasses, tasks, evaluations, habits } = getDayItems(date);
     return (
       <div className="space-y-2">
         {scheduleClasses.map((scheduleClass) => {
@@ -87,6 +91,12 @@ export default function WeekView({
             </article>
           );
         })}
+        {external.map((event) => (
+          <article key={event.id} className="card flex items-center gap-3 !p-3.5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--night)] text-[var(--on-night)]"><CalendarSync size={18} aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium text-ink">{event.title}</span><span className="mt-1 block text-sm text-muted">{event.time ? `${event.time}${event.endTime ? ` – ${event.endTime}` : ''}` : 'Todo el día'}, {event.calendar}</span></span>
+          </article>
+        ))}
         {events.map((event) => {
           const tag = state.tags.find((item) => item.id === event.tagId);
           return (
@@ -174,7 +184,7 @@ export default function WeekView({
             </button>
           );
         })}
-        {!scheduleClasses.length && !events.length && !tasks.length && !evaluations.length && !habits.length && (
+        {!external.length && !scheduleClasses.length && !events.length && !tasks.length && !evaluations.length && !habits.length && (
           <div className="flex items-center justify-between gap-3 py-2">
             <p className="text-sm text-muted">Aún no hay nada para este día.</p>
             <button type="button" className="btn-secondary inline-flex shrink-0 items-center gap-2 text-sm" onClick={() => onNavigate('eventos')}>
@@ -204,7 +214,7 @@ export default function WeekView({
   };
 
   const renderBoardDay = (date: string) => {
-    const { events, scheduleClasses, tasks, evaluations, habits } = getDayItems(date);
+    const { external, events, scheduleClasses, tasks, evaluations, habits } = getDayItems(date);
     const completedTasks = tasks.filter((task) => task.completed).length;
     const completedHabits = habits.filter((habit) => habit.completedDates.includes(date)).length;
     const total = tasks.length + habits.length;
@@ -250,6 +260,12 @@ export default function WeekView({
               </div>
             );
           })}
+          {external.map((event) => (
+            <div key={event.id} className="rounded-xl bg-[var(--night)] p-2 text-[var(--on-night)]" title={event.calendar}>
+              <span className="block text-xs font-medium">{event.time || 'Todo el día'}</span>
+              <p className="mt-1 hyphens-auto break-words text-[13px] leading-snug font-medium">{event.title}</p>
+            </div>
+          ))}
           {events.map((event) => {
             const tag = state.tags.find((item) => item.id === event.tagId);
             return (
@@ -330,7 +346,7 @@ export default function WeekView({
               })}
             </div>
           )}
-          {!scheduleClasses.length && !events.length && !tasks.length && !evaluations.length && !habits.length && (
+          {!external.length && !scheduleClasses.length && !events.length && !tasks.length && !evaluations.length && !habits.length && (
             <button type="button" onClick={() => onNavigate('eventos')} className="flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-token text-xs text-muted hover:text-primary">
               <Plus size={15} aria-hidden="true" /> Añadir evento
             </button>

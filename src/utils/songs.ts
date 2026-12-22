@@ -1,5 +1,6 @@
 import type { Song } from '../types';
 import { readAudio } from './audioStore';
+import { getYouTubeId } from './youtube';
 import { createSound, SOUND_KINDS } from './sounds';
 
 const FILE_PREFIX = 'archivo:';
@@ -14,12 +15,13 @@ function parseUrl(value: string): URL | null {
   }
 }
 
-export type SongKind = 'archivo' | 'sonido' | 'audio' | 'externa';
+export type SongKind = 'archivo' | 'sonido' | 'audio' | 'video' | 'externa';
 
-/** «externa» es YouTube o Spotify: solo se puede abrir en su propia página. */
+/** «video» suena aquí con el reproductor de YouTube. «externa» solo se puede abrir en su propia página. */
 export function getSongKind(song: Song): SongKind {
   if (song.url.startsWith(FILE_PREFIX)) return 'archivo';
   if (song.url.startsWith(SOUND_PREFIX)) return 'sonido';
+  if (getYouTubeId(song.url)) return 'video';
   const url = parseUrl(song.url);
   if (url?.protocol !== 'https:' || VIDEO_HOSTS.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`))) return 'externa';
   return 'audio';

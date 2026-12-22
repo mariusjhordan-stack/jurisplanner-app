@@ -3,10 +3,11 @@ interface TurntableProps {
   /** Con disco puesto, el brazo descansa sobre él. */
   loaded: boolean;
   title?: string;
+  cover?: string;
 }
 
 /** Tocadiscos visto desde arriba. */
-export default function Turntable({ spinning, loaded, title }: TurntableProps) {
+export default function Turntable({ spinning, loaded, title, cover }: TurntableProps) {
   return (
     <svg viewBox="0 0 440 330" className="turntable" role="img" aria-label={spinning ? `Sonando ${title ?? ''}` : 'Tocadiscos en pausa'}>
       <defs>
@@ -17,6 +18,7 @@ export default function Turntable({ spinning, loaded, title }: TurntableProps) {
         <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#8f8b93" /><stop offset=".45" stopColor="#f7f5f8" /><stop offset="1" stopColor="#a5a1aa" />
         </linearGradient>
+        <clipPath id="label"><circle cx="166" cy="157" r="52" /></clipPath>
       </defs>
       <rect x="10" y="22" width="420" height="300" rx="26" fill="#00000040" />
       <rect x="10" y="10" width="420" height="300" rx="26" fill="url(#deck)" />
@@ -32,6 +34,7 @@ export default function Turntable({ spinning, loaded, title }: TurntableProps) {
           <circle cx="166" cy="157" r="44" fill="var(--primary-soft)" />
           <circle cx="166" cy="157" r="37" fill="none" stroke="var(--primary)" strokeOpacity=".45" />
           <path d="M172 134a24 24 0 1 0 17 38 20 20 0 0 1-17-38Z" fill="var(--primary)" />
+          {cover && <image href={cover} x="114" y="105" width="104" height="104" preserveAspectRatio="xMidYMid slice" clipPath="url(#label)" />}
           <circle cx="166" cy="157" r="4" fill="#141116" />
         </g>
       </g>

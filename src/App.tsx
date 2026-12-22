@@ -21,6 +21,7 @@ import StudyView, { type StudySection } from './components/StudyView';
 import Ambience from './components/Ambience';
 import PlayerBar from './components/PlayerBar';
 import UndoToast from './components/UndoToast';
+import { refreshCalendars } from './utils/externalCalendar';
 import usePlayer from './hooks/usePlayer';
 import useCloudSync from './hooks/useCloudSync';
 import useReminders from './hooks/useReminders';
@@ -111,6 +112,14 @@ function AppContent() {
       active = false;
       registration?.removeEventListener('updatefound', onUpdateFound);
     };
+  }, []);
+
+  // Los calendarios conectados se leen de nuevo al volver a la app.
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') void refreshCalendars(); };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
   }, []);
 
   const installApp = async () => {

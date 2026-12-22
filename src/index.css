@@ -668,3 +668,55 @@
 .theme-pick { display: flex; min-height: 2.75rem; align-items: center; gap: 0.625rem; padding: 0.375rem 0.75rem 0.375rem 0.375rem; border: 1px solid var(--border); border-radius: 0.875rem; color: var(--ink); background: var(--surface); font-size: 0.875rem; text-align: left; }
 .theme-pick i { width: 2rem; height: 2rem; flex: none; border-radius: 0.625rem; background: linear-gradient(135deg, var(--night) 50%, var(--primary) 50%); }
 .theme-pick[aria-pressed="true"] { outline: 2px solid var(--primary); outline-offset: 1px; font-weight: 600; }
+
+/* Música: catálogo y portadas */
+.song-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+.song-cover.is-drawn { background: radial-gradient(circle at 70% 30%, var(--lit) 0 20%, transparent 20.8%), var(--night); }
+.song-cover.is-drawn[data-tone="1"] { background: radial-gradient(circle at 100% 0, var(--primary) 0 42%, transparent 42.8%), var(--primary-soft); }
+.song-cover.is-drawn[data-tone="2"] { background: radial-gradient(circle at 50% 100%, var(--accent) 0 38%, transparent 38.8%), var(--accent-soft); }
+.song-cover.is-drawn[data-tone="3"] { background: radial-gradient(circle at 30% 60%, transparent 0 20%, var(--lit) 20.8% 30%, transparent 30.8%), var(--night); }
+.catalog-search { display: flex; width: min(100%, 26rem); align-items: center; gap: 0.625rem; padding: 0.25rem 0.25rem 0.25rem 1rem; border: 1px solid var(--border); border-radius: 999px; color: var(--primary); background: var(--surface); }
+.catalog-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.catalog-search input { min-width: 0; min-height: 2.5rem; flex: 1; color: var(--ink); background: transparent; outline: none; }
+.catalog-search button { min-height: 2.5rem; padding-inline: 1.125rem; border-radius: 999px; color: var(--on-primary, var(--bg)); background: var(--primary); font-size: 0.875rem; font-weight: 600; }
+.catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); gap: 0.25rem 1.5rem; }
+.catalog-song { display: flex; min-width: 0; align-items: center; gap: 0.875rem; padding: 0.5rem; border-radius: 1rem; transition: background-color 0.15s ease; }
+.catalog-song:hover { background: var(--bg-soft); }
+.catalog-song.is-active { background: var(--primary-soft); }
+.catalog-play { position: relative; width: 4rem; height: 4rem; flex: none; overflow: hidden; border-radius: 0.75rem; }
+.catalog-icon { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgba(0, 0, 0, 0.46); opacity: 0; transition: opacity 0.15s ease; }
+.catalog-play:hover .catalog-icon, .catalog-play:focus-visible .catalog-icon, .is-active .catalog-icon { opacity: 1; }
+@media (hover: none) { .catalog-icon { opacity: 1; background: rgba(0, 0, 0, 0.3); } }
+.record-face.has-cover { padding: 0; color: #fff; background: var(--night); }
+.record-face.has-cover .song-cover { position: absolute; inset: 0; }
+.player-art { position: relative; display: grid; width: 2.75rem; height: 2.75rem; flex: none; place-items: center; overflow: hidden; border-radius: 0.625rem; }
+.player-art .song-cover { position: absolute; inset: 0; }
+.player-art .equalizer { position: relative; padding: 0.25rem; border-radius: 0.375rem; background: rgba(0, 0, 0, 0.55); box-sizing: content-box; }
+
+/* Video de YouTube: siempre entero, visible y sin nada encima. */
+.player-video { width: min(100%, 22.25rem); height: 12.5rem; margin: 0 0 0.625rem auto; overflow: hidden; border-radius: 0.75rem; background: #000; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.35); pointer-events: auto; }
+.player-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+:root:has(.player-video) .undo-slot { bottom: calc(23.5rem + env(safe-area-inset-bottom)); }
+:root:has(.player-video) main { padding-bottom: 27rem; }
+
+/* Racha: cuatro semanas de lunas */
+.habit-sky { display: flex; flex-direction: column; justify-content: space-between; gap: 1.25rem; background: radial-gradient(circle at 100% 0, color-mix(in srgb, var(--night) 78%, var(--lit)), transparent 55%), var(--night); }
+.habit-sky-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.625rem 0.25rem; justify-items: center; }
+.habit-sky-grid li { display: grid; place-items: center; padding: 0.25rem; border-radius: 50%; }
+.habit-sky-grid .is-today { box-shadow: 0 0 0 1.5px var(--lit); }
+.phrase-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 2.5rem; padding: clamp(1.5rem, 4vw, 2.5rem) !important; background: radial-gradient(circle at 92% 120%, color-mix(in srgb, var(--night) 60%, var(--lit)) 0 9rem, transparent 9.05rem), var(--night); }
+.phrase-band p { max-width: 38ch; flex: 1 1 16rem; font-size: clamp(1.5rem, 3vw, 2.25rem); line-height: 1.25; text-wrap: balance; }
+
+/* Horizonte del menú */
+.nav-skyline { display: block; width: calc(100% + 2.5rem); max-width: none; margin: 0.75rem -1.25rem 0; flex: none; }
+.skyline-far { fill: color-mix(in srgb, var(--night) 82%, white); }
+.skyline-window, .skyline-moon { fill: var(--lit); }
+.skyline-window { animation: twinkle 7s ease-in-out infinite; }
+.skyline-window:nth-of-type(2n) { animation-delay: -3s; }
+.skyline-window:nth-of-type(3n) { animation-delay: -5s; }
+@media (max-height: 820px) { .nav-skyline { display: none; } }
+
+.choice-dialog { width: min(22rem, calc(100vw - 2rem)); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-2xl); background: var(--surface); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35); }
+.choice-dialog::backdrop { background: color-mix(in srgb, var(--night) 55%, transparent); }
+/* La nieve pasa por detrás del video. */
+:root:has(.player-video) .ambience { z-index: 38; }

@@ -8,7 +8,8 @@ Un planner para estudiantes de cualquier carrera: tareas, horario, cursos, notas
 - Cursos, eventos, hábitos y notas que se pueden crear, editar y borrar.
 - Plazos con lunas que se llenan cuando se acerca la fecha.
 - Repaso espaciado con tarjetas y plan de estudio para exámenes.
-- Reproductor con tus archivos, radios en vivo y sonidos sin conexión.
+- Música en la app: catálogo de Audius, enlaces de YouTube, radios en vivo, tus archivos y sonidos sin conexión.
+- Conexión con Google Calendar, Outlook e iCloud mediante su dirección iCal.
 - Diez temas, varios de temporada, y portadas que cambian con la hora del día.
 - Herramientas opcionales de Derecho: fichas de casos, locuciones y cálculo de plazos hábiles en Perú (referencial).
 

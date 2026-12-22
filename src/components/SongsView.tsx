@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpRight, CloudRain, FileMusic, Flame, Heart, Link2, LoaderCircle, Pause, Play, Plus, Radio, SkipBack, SkipForward, Waves, Wind, X } from 'lucide-react';
+import { ArrowUpRight, AudioLines, CloudRain, FileMusic, Flame, Heart, Link2, LoaderCircle, Pause, Play, Plus, Radio, SkipBack, SkipForward, Waves, Wind, X } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { useAppActions } from '../context/AppContext';
 import type { PlayerController } from '../hooks/usePlayer';
@@ -8,6 +8,9 @@ import { deleteAudio, saveAudio } from '../utils/audioStore';
 import { searchStations, type Station } from '../utils/radio';
 import { createFileUrl, getFileId, getSongKind, getSongLink, isAudioFile, isPlayable, isWebLink, readFileName } from '../utils/songs';
 import { SOUNDS } from '../utils/sounds';
+import { getVideoDetails, getYouTubeId } from '../utils/youtube';
+import MusicCatalog from './MusicCatalog';
+import SongCover from './SongCover';
 import EditDelete from './EditDelete';
 import PageHeader from './PageHeader';
 import Turntable from './Turntable';
@@ -44,6 +47,8 @@ export default function SongsView({ player }: { player: PlayerController }) {
   const [adding, setAdding] = useState<Way | null>(null);
   const [editing, setEditing] = useState<Song | null>(null);
   const [message, setMessage] = useState('');
+  /** Canción de YouTube que se quiere encontrar en el catálogo. */
+  const [lookup, setLookup] = useState('');
   const { songs, current, playing } = player;
   const featured = current ?? songs.find((song) => song.favorita && isPlayable(song)) ?? songs.find(isPlayable) ?? SOUNDS[0];
   const filters = [...new Set(songs.map((song) => song.momento.toLocaleLowerCase('es')).filter(Boolean))];
@@ -66,15 +71,50 @@ export default function SongsView({ player }: { player: PlayerController }) {
     setEditing(song);
   };
 
+  const shelf = (
+    <section className="mb-10">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl text-ink">Tus discos</h2>
+        {songs.length > 1 && <div className="flex flex-wrap gap-2">
+          {['', 'favoritas', ...filters].map((value) => <button key={value} type="button" className="choice" aria-pressed={filter === value} onClick={() => setFilter(value)}>{value || 'todos'}</button>)}
+        </div>}
+      </div>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-5 gap-y-7">
+        {visible.map((song, index) => {
+          const external = getSongKind(song) === 'externa';
+          const active = current?.id === song.id;
+          const cover = <><span className="record-peek" aria-hidden="true" /><span className={`record-face ${song.portada || getSongKind(song) === 'video' ? 'has-cover' : ''}`}>{(song.portada || getSongKind(song) === 'video') && <SongCover song={song} />}{!song.portada && getSongKind(song) !== 'video' && <span>{song.titulo}</span>}{external && <ArrowUpRight size={18} className="absolute right-3 top-3" aria-hidden="true" />}</span></>;
+          return (
+            <li key={song.id} className="min-w-0">
+              {external
+                ? <a className="record-cover" data-tone={index % 4} href={getSongLink(song)} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${song.titulo} en su página`}>{cover}</a>
+                : <button type="button" className={`record-cover ${active && playing ? 'is-playing' : ''}`} data-tone={index % 4} onClick={() => (active ? player.toggle() : player.play(song))} aria-label={`${active && playing ? 'Pausar' : 'Reproducir'} ${song.titulo}`}>{cover}</button>}
+              <p className="mt-2 min-w-0">
+                <span className="block truncate text-sm font-medium text-ink">{song.titulo}</span>
+                <span className="block truncate text-sm text-muted">{external ? 'Se abre en su página' : song.artista || 'Sin artista'}</span>
+              </p>
+              <div className="-ml-2 flex">
+                <button type="button" className="icon-button" aria-pressed={song.favorita} aria-label={`Marcar ${song.titulo} como favorita`} onClick={() => change(song.id, { favorita: !song.favorita })}><Heart size={16} className={song.favorita ? 'text-primary' : ''} fill={song.favorita ? 'currentColor' : 'none'} aria-hidden="true" /></button>
+                {getSongKind(song) === 'video' && <button type="button" className="icon-button" title="Buscar en solo audio" aria-label={`Buscar ${song.titulo} en solo audio`} onClick={() => setLookup(`${song.titulo} ${song.artista}`.trim())}><AudioLines size={16} aria-hidden="true" /></button>}
+                <EditDelete name={song.titulo} onEdit={() => openEditor(song)} onDelete={() => remove(song)} />
+              </div>
+            </li>
+          );
+        })}
+        <li><button type="button" className="record-add" onClick={() => { setEditing(null); setAdding('files'); }}><Plus size={24} aria-hidden="true" /> Añadir música</button></li>
+      </ul>
+    </section>
+  );
+
   return (
     <section className="animate-fade-in">
       <PageHeader
         title="Tu música"
-        subtitle="Tus canciones, radios en vivo y sonidos de fondo. Siguen sonando mientras haces lo demás."
+        subtitle="Pon algo y sigue con lo tuyo: no deja de sonar al cambiar de sección."
         action={<button type="button" className="btn-primary inline-flex items-center gap-2 text-sm" aria-expanded={Boolean(adding)} onClick={() => { setEditing(null); setAdding(adding ? null : 'files'); }}><Plus size={16} aria-hidden="true" /> Añadir música</button>}
       >
         <div className="grid items-center gap-6 md:grid-cols-2">
-          <Turntable spinning={playing} loaded={Boolean(current)} title={featured.titulo} />
+          <Turntable spinning={playing} loaded={Boolean(current)} title={featured.titulo} cover={featured.portada} />
           <div className="min-w-0">
             <p className="outlook-soft text-sm">{current ? (playing ? 'Sonando ahora' : 'En el tocadiscos') : 'Listo para sonar'}</p>
             <h2 className="mt-1 break-words text-4xl leading-tight sm:text-5xl">{featured.titulo}</h2>
@@ -127,7 +167,11 @@ export default function SongsView({ player }: { player: PlayerController }) {
         </section>
       )}
 
-      <section className="mb-8">
+      {songs.length > 0 && shelf}
+
+      <MusicCatalog key={lookup} initial={lookup} player={player} saved={songs} onSave={(song) => add([song])} />
+
+      <section className="mb-10">
         <h2 className="mb-3 text-2xl text-ink">Sonidos para concentrarte</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {SOUNDS.map((sound, index) => {
@@ -143,35 +187,7 @@ export default function SongsView({ player }: { player: PlayerController }) {
         </div>
       </section>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl text-ink">Tus discos</h2>
-        {songs.length > 1 && <div className="flex flex-wrap gap-2">
-          {['', 'favoritas', ...filters].map((value) => <button key={value} type="button" className="choice" aria-pressed={filter === value} onClick={() => setFilter(value)}>{value || 'todos'}</button>)}
-        </div>}
-      </div>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-5 gap-y-7">
-        {visible.map((song, index) => {
-          const external = getSongKind(song) === 'externa';
-          const active = current?.id === song.id;
-          const cover = <><span className="record-peek" aria-hidden="true" /><span className="record-face">{song.titulo}{external && <ArrowUpRight size={18} className="absolute right-3 top-3" aria-hidden="true" />}</span></>;
-          return (
-            <li key={song.id} className="min-w-0">
-              {external
-                ? <a className="record-cover" data-tone={index % 4} href={getSongLink(song)} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${song.titulo} en su página`}>{cover}</a>
-                : <button type="button" className={`record-cover ${active && playing ? 'is-playing' : ''}`} data-tone={index % 4} onClick={() => (active ? player.toggle() : player.play(song))} aria-label={`${active && playing ? 'Pausar' : 'Reproducir'} ${song.titulo}`}>{cover}</button>}
-              <p className="mt-2 min-w-0">
-                <span className="block truncate text-sm font-medium text-ink">{song.titulo}</span>
-                <span className="block truncate text-sm text-muted">{external ? 'Se abre en su página' : song.artista || 'Sin artista'}</span>
-              </p>
-              <div className="-ml-2 flex">
-                <button type="button" className="icon-button" aria-pressed={song.favorita} aria-label={`Marcar ${song.titulo} como favorita`} onClick={() => change(song.id, { favorita: !song.favorita })}><Heart size={16} className={song.favorita ? 'text-primary' : ''} fill={song.favorita ? 'currentColor' : 'none'} aria-hidden="true" /></button>
-                <EditDelete name={song.titulo} onEdit={() => openEditor(song)} onDelete={() => remove(song)} />
-              </div>
-            </li>
-          );
-        })}
-        <li><button type="button" className="record-add" onClick={() => { setEditing(null); setAdding('files'); }}><Plus size={24} aria-hidden="true" /> Añadir música</button></li>
-      </ul>
+      {songs.length === 0 && shelf}
     </section>
   );
 }
@@ -300,6 +316,16 @@ function SongForm({ initial, askUrl, submit, onSave, onCancel, onReplace }: {
   const external = askUrl && isWebLink(url) && !isPlayable({ ...draft, url, id: 0, favorita: false });
   const moments = [...new Set([...MOMENTS, draft.momento].filter(Boolean))];
 
+  // El nombre y el canal llegan solos al pegar un enlace de YouTube.
+  useEffect(() => {
+    if (!askUrl || !getYouTubeId(url)) return undefined;
+    let active = true;
+    getVideoDetails(url).then((details) => {
+      if (active && details) setDraft((value) => ({ ...value, titulo: value.titulo || details.titulo, artista: value.artista || details.artista }));
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [askUrl, url]);
+
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (askUrl && !isWebLink(url)) {
@@ -320,11 +346,12 @@ function SongForm({ initial, askUrl, submit, onSave, onCancel, onReplace }: {
 
   return (
     <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+      {askUrl && <div className="sm:col-span-2">{field('url', 'Enlace de YouTube o de un audio', true)}</div>}
       {field('titulo', 'Canción', true)}
       {field('artista', 'Artista (opcional)')}
-      {askUrl && field('url', 'Enlace al audio', true)}
       {field('nota_personal', 'Por qué te gusta (opcional)')}
-      {external && <p className="text-sm leading-relaxed text-muted sm:col-span-2">Las canciones de YouTube y Spotify se guardan como acceso directo y se abren en su página: esos servicios no permiten usar solo el audio. Para que suene aquí, añade el archivo o una radio.</p>}
+      {askUrl && getYouTubeId(url) && <p className="text-sm leading-relaxed text-muted sm:col-span-2">Sonará aquí mismo, sin abrir YouTube. El video se ve pequeño en una esquina, porque YouTube no permite ocultarlo.</p>}
+      {external && <p className="text-sm leading-relaxed text-muted sm:col-span-2">Este enlace se guardará como acceso directo y se abrirá en su página. Para que suene aquí, busca la canción en el catálogo, añade el archivo o usa un enlace de YouTube.</p>}
       <fieldset className="sm:col-span-2">
         <legend className="field-label">Para</legend>
         <div className="flex flex-wrap gap-2">

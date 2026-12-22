@@ -3,6 +3,7 @@ import {
   CalendarCheck,
   CalendarClock,
   CalendarDays,
+  CalendarSync,
   Check,
   ClipboardList,
   ChevronLeft,
@@ -15,6 +16,8 @@ import { useApp, useAppActions } from '../context/AppContext';
 import type { CalendarEvent, Task } from '../types';
 import { formatDateLong, getToday } from '../utils/dates';
 import { getCourseColorStyle } from '../utils/courseColors';
+import { useCalendars, useExternalEvents } from '../utils/externalCalendar';
+import CalendarConnect from './CalendarConnect';
 import PageHeader from './PageHeader';
 import AddToCalendarButton from './AddToCalendarButton';
 import DayNote from './DayNote';
@@ -37,6 +40,7 @@ type AgendaItem =
     eventType: CalendarEvent['type'];
     calendarEvent: CalendarEvent;
   }
+  | { id: string; kind: 'external'; title: string; tagId: string; time: string; calendar: string }
   | {
     id: string;
     kind: 'task';
@@ -107,6 +111,9 @@ export default function CalendarView({ onNavigateToWeek, onNavigateToNotes }: Ca
   const today = getToday();
   const [currentMonth, setCurrentMonth] = useState(today.slice(0, 7));
   const [selectedDate, setSelectedDate] = useState(today);
+  const externalEvents = useExternalEvents();
+  const connected = useCalendars().length > 0;
+  const [connecting, setConnecting] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [itemType, setItemType] = useState<'event' | 'task'>('event');
   const [title, setTitle] = useState('');
@@ -171,17 +178,19 @@ export default function CalendarView({ onNavigateToWeek, onNavigateToNotes }: Ca
         });
       }
     });
+    visibleDates.forEach((date) => externalEvents.get(date)?.forEach((event) => addToDate(date, { id: event.id, kind: 'external', title: event.title, tagId: '', time: event.time, calendar: event.calendar })));
     items.forEach((dayItems) => {
       dayItems.sort((a, b) => {
-        if (a.kind === 'event' && b.kind === 'event') return (a.time ?? '').localeCompare(b.time ?? '');
-        if (a.kind === 'event') return -1;
-        if (b.kind === 'event') return 1;
+        const [first, second] = [a, b].map((item) => (item.kind === 'event' || item.kind === 'external' ? item.time : null));
+        if (first !== null && second !== null) return first.localeCompare(second);
+        if (first !== null) return -1;
+        if (second !== null) return 1;
         if (a.kind !== b.kind) return a.kind === 'evaluation' ? -1 : 1;
         return 0;
       });
     });
     return items;
-  }, [gradeCoursesById, monthDates, state.events, state.evaluations, state.tasks]);
+  }, [externalEvents, gradeCoursesById, monthDates, state.events, state.evaluations, state.tasks]);
   const selectedItems = itemsByDate.get(selectedDate) ?? [];
 
   const changeMonth = (offset: number) => {
@@ -239,6 +248,7 @@ export default function CalendarView({ onNavigateToWeek, onNavigateToNotes }: Ca
   };
 
   const getItemColorStyle = (item: AgendaItem) => {
+    if (item.kind === 'external') return { backgroundColor: 'var(--night)', color: 'var(--on-night)' };
     const tag = state.tags.find((course) => course.id === item.tagId);
     const course = gradeCoursesById.get(item.tagId);
     return getCourseColorStyle(course?.color ?? tag?.color ?? '', course?.id ?? tag?.id ?? item.id);
@@ -250,7 +260,7 @@ export default function CalendarView({ onNavigateToWeek, onNavigateToNotes }: Ca
         title="Calendario"
         subtitle={<span className="font-serif text-2xl text-[var(--on-night)]">{getMonthLabel(currentMonth)}</span>}
         action={(
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <button type="button" aria-label="Mes anterior" onClick={() => changeMonth(-1)} className="btn-secondary !px-3">
               <ChevronLeft size={17} aria-hidden="true" />
             </button>
@@ -258,9 +268,12 @@ export default function CalendarView({ onNavigateToWeek, onNavigateToNotes }: Ca
             <button type="button" aria-label="Mes siguiente" onClick={() => changeMonth(1)} className="btn-secondary !px-3">
               <ChevronRight size={17} aria-hidden="true" />
             </button>
+            <button type="button" className="btn-primary ml-1 inline-flex items-center gap-2 text-sm" aria-expanded={connecting} onClick={() => setConnecting((value) => !value)}><CalendarSync size={16} aria-hidden="true" /> {connected ? 'Calendarios' : 'Conectar mi calendario'}</button>
           </div>
         )}
       />
+
+      {connecting && <CalendarConnect />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.8fr)]">
         <section className="card min-w-0 !p-2 sm:!p-4" aria-label={`Calendario de ${getMonthLabel(currentMonth)}`}>
@@ -419,6 +432,14 @@ export default function CalendarView({ onNavigateToWeek, onNavigateToNotes }: Ca
 
           <div className="space-y-2 lg:max-h-[55vh] lg:overflow-y-auto lg:pr-1">
             {selectedItems.map((item) => {
+              if (item.kind === 'external') {
+                return (
+                  <article key={item.id} className="card flex items-center gap-3 !p-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={getItemColorStyle(item)}><CalendarSync size={17} aria-hidden="true" /></span>
+                    <span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium text-ink">{item.title}</span><span className="mt-1 block text-sm text-muted">{item.time || 'Todo el día'}, {item.calendar}</span></span>
+                  </article>
+                );
+              }
               if (item.kind === 'evaluation') {
                 return (
                   <article key={`evaluation-${item.id}`} className="card flex items-center gap-3 !p-3">

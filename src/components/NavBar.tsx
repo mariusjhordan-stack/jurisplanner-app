@@ -244,7 +244,14 @@ export default function NavBar({ activeTab, onTabChange, onCollapseChange, onOpe
           ))}
         </div>
 
-        <div className="mt-5 border-t border-token pt-4">
+        {!collapsed && (
+          <svg viewBox="0 0 232 74" className="nav-skyline" aria-hidden="true">
+            <circle cx="186" cy="20" r="11" className="skyline-moon" />
+            <path d="M0 74V52h14v-9h12v9h10V34l13-10 13 10v18h10v-8h20v8h8V40h6V28h4V18l3-8 3 8v10h4v12h6v14h14V44l22-12 22 12v10h12v-8h16v8h12v20Z" className="skyline-far" />
+            {[[20, 48], [46, 40], [56, 40], [80, 50], [109, 44], [148, 50], [160, 50], [172, 50], [198, 52]].map(([x, y]) => <rect key={x} x={x} y={y} width="4" height="6" rx="1" className="skyline-window" />)}
+          </svg>
+        )}
+        <div className={collapsed ? 'mt-5 border-t border-token pt-4' : ''}>
           <button type="button" onClick={() => selectTab('ajustes')} aria-label={name ? `Editar perfil de ${name}` : 'Poner tu nombre'} className={`flex w-full items-center gap-3 rounded-2xl bg-soft p-3 text-left hover-surface ${collapsed ? 'justify-center' : ''}`}>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary-soft font-serif text-lg text-primary" aria-hidden="true">
               {name ? [...name][0].toLocaleUpperCase('es') : <UserRound size={19} />}
