@@ -144,7 +144,7 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, earnedPoints: state.earnedPoints.filter((point) => point.id !== action.payload) };
     case 'SET_DAY_NOTE': {
       const dayNotes = { ...state.dayNotes };
-      const note = action.payload.note.slice(0, 160);
+      const note = action.payload.note.slice(0, 400);
       if (note.trim()) dayNotes[action.payload.date] = note;
       else delete dayNotes[action.payload.date];
       return { ...state, dayNotes };

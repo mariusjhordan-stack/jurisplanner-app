@@ -76,7 +76,7 @@ function getEntryDetails(entry: CalendarExportEntry) {
     return {
       id: event.id,
       title: event.title,
-      description: 'Evento guardado en JurisPlanner.',
+      description: 'Evento guardado en Lunario.',
       dateLine: lines,
     };
   }
@@ -87,7 +87,7 @@ function getEntryDetails(entry: CalendarExportEntry) {
   return {
     id: task.id,
     title: task.title,
-    description: 'Plazo de día completo guardado en JurisPlanner.',
+    description: 'Plazo de día completo guardado en Lunario.',
     dateLine: [
       `DTSTART;VALUE=DATE:${date}`,
       `DTEND;VALUE=DATE:${addOneDay(task.dueDate)}`,
@@ -123,7 +123,7 @@ export function createCalendarFile(entries: CalendarExportEntry[]): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//JurisPlanner//Calendario personal//ES',
+    'PRODID:-//Lunario//Calendario personal//ES',
     'CALSCALE:GREGORIAN',
     ...entries.flatMap((entry) => createEventLines(entry, stamp)),
     'END:VCALENDAR',

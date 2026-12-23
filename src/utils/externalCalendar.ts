@@ -156,5 +156,5 @@ export function getGoogleLink(title: string, date: string, time?: string, endTim
     const end = endTime ?? `${pad((hours + 1) % 24)}:${pad(minutes)}`;
     dates = `${compact(date)}T${time.replace(':', '')}00/${compact(end <= time ? nextDay : date)}T${end.replace(':', '')}00`;
   }
-  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: title, dates, details: 'Desde JurisPlanner' })}`;
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: title, dates, details: 'Desde Lunario' })}`;
 }

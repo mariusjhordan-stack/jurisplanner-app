@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import type { Tag, Task } from '../types';
 import { REPEAT_OPTIONS } from '../utils/repeat';
 import DueDatePicker from './DueDatePicker';
+import GrowingField from './GrowingField';
 
 export type TaskDraft = Pick<Task, 'title' | 'dueDate' | 'priority' | 'tagId' | 'repeat'>;
 
@@ -45,9 +46,8 @@ export default function TaskForm({ tags, task, defaultDate = '', onSave, onCance
     >
       <div>
         <label className="field-label" htmlFor={`${id}-title`}>Tarea</label>
-        <input
+        <GrowingField
           id={`${id}-title`}
-          type="text"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder="¿Qué necesitas hacer?"

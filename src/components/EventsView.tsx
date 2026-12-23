@@ -11,6 +11,7 @@ import { getCourseColorStyle } from '../utils/courseColors';
 import { useExternalEvents } from '../utils/externalCalendar';
 import AddToCalendarButton from './AddToCalendarButton';
 import EditDelete from './EditDelete';
+import GrowingField from './GrowingField';
 
 export default function EventsView() {
   const { state } = useApp();
@@ -167,7 +168,7 @@ export default function EventsView() {
       {showForm && (
         <form key={editingId ?? 'new'} onSubmit={handleSave} className="card mb-5 grid animate-fade-in gap-4 sm:grid-cols-6">
           <h2 className="text-xl text-ink sm:col-span-6">{editingId ? 'Editar evento' : 'Nuevo evento'}</h2>
-          <label className="field-label !mb-0 sm:col-span-6">Nombre<input autoFocus required value={title} onChange={(event) => setTitle(event.target.value)} className="input-field mt-2 !font-normal" /></label>
+          <label className="field-label !mb-0 sm:col-span-6">Nombre<GrowingField autoFocus required value={title} onChange={(event) => setTitle(event.target.value)} className="input-field mt-2 !font-normal" /></label>
           <label className="field-label !mb-0 sm:col-span-2">Fecha<input type="date" required value={date} onChange={(event) => setDate(event.target.value)} className="input-field mt-2 !font-normal" /></label>
           <label className="field-label !mb-0 sm:col-span-2">Empieza<input type="time" required value={time} onChange={(event) => setTime(event.target.value)} className="input-field mt-2 !font-normal" /></label>
           <label className="field-label !mb-0 sm:col-span-2">Termina (opcional)<input type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className="input-field mt-2 !font-normal" /></label>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { LoaderCircle, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, X } from 'lucide-react';
 import type { PlayerController } from '../hooks/usePlayer';
 import { getYouTubeId } from '../utils/youtube';
+import { SOUNDS } from '../utils/sounds';
 import SongCover from './SongCover';
 import VideoStage from './VideoStage';
 import { audio } from '../utils/audio';
@@ -72,7 +73,7 @@ export default function PlayerBar({ player, onOpen }: { player: PlayerController
         </span>
       </button>
       <div className="player-progress">
-        {error ? <p role="status" className="text-xs leading-snug">{error}</p> : isSound ? <p className="outlook-soft text-xs">Suena sin parar, también sin conexión</p> : getYouTubeId(current.url) ? <p className="outlook-soft text-xs">Suena desde YouTube</p> : <Progress key={current.id} />}
+        {error ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><p role="status" className="min-w-0 flex-1 basis-40 text-xs leading-snug">{error}</p>{!loading && !isSound && !player.videoOn && <button type="button" className="player-rescue" onClick={() => player.play(SOUNDS[0])}>Poner lluvia</button>}</div> : isSound ? <p className="outlook-soft text-xs">Suena sin parar, también sin conexión</p> : getYouTubeId(current.url) ? <p className="outlook-soft text-xs">Suena desde YouTube</p> : <Progress key={current.id} />}
       </div>
       <div className="player-controls">
         {player.hasMany && <button type="button" className="dock-button player-extra" aria-pressed={player.shuffle} aria-label="Orden al azar" onClick={player.toggleShuffle}><Shuffle size={16} aria-hidden="true" /></button>}

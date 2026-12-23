@@ -4,6 +4,7 @@ import { useApp, useAppActions } from '../context/AppContext';
 import type { StudyNote } from '../types';
 import { formatDateLong } from '../utils/dates';
 import { getGradeCourses } from '../utils/gradebook';
+import GrowingField from './GrowingField';
 
 export default function DayNote({ date, compact = false }: { date: string; compact?: boolean }) {
   const { state } = useApp();
@@ -63,14 +64,13 @@ export default function DayNote({ date, compact = false }: { date: string; compa
     <>
       <div className={`rounded-xl border border-token bg-soft ${compact ? 'p-2' : 'p-3'}`}>
         <label htmlFor={inputId} className="block text-xs font-medium text-ink">Nota del día</label>
-        <input
+        <GrowingField
           id={inputId}
-          type="text"
           value={note}
           onChange={(event) => setDayNote(date, event.currentTarget.value)}
-          maxLength={160}
-          placeholder="Una idea para recordar…"
-          className="input-field mt-2 !py-2 text-sm"
+          maxLength={400}
+          placeholder="Una idea…"
+          className="week-note input-field mt-2 !py-2 text-sm"
           aria-label={`Nota del día, ${date}`}
         />
         <button
@@ -118,7 +118,7 @@ export default function DayNote({ date, compact = false }: { date: string; compa
               <form onSubmit={saveQuickNote} className="space-y-3">
                 <label className="block text-xs font-medium text-ink">
                   Título
-                  <input value={title} onChange={(event) => setTitle(event.currentTarget.value)} className="input-field mt-1.5" maxLength={120} placeholder="¿Qué quieres recordar?" required autoFocus />
+                  <GrowingField value={title} onChange={(event) => setTitle(event.currentTarget.value)} className="input-field mt-1.5" maxLength={120} placeholder="¿Qué quieres recordar?" required autoFocus />
                 </label>
                 <label className="block text-xs font-medium text-ink">
                   Contenido

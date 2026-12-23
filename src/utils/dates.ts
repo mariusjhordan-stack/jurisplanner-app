@@ -139,3 +139,8 @@ export function getStreakCount(completedDates: string[]): number {
 
   return streak;
 }
+
+/** Lunes es 0 y domingo es 6. */
+export function getWeekdayIndex(dateStr: string): number {
+  return (getCalendarDate(dateStr).getUTCDay() + 6) % 7;
+}

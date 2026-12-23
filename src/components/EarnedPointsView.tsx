@@ -6,6 +6,7 @@ import type { EarnedPoint } from '../types';
 import { formatDateShort, getToday } from '../utils/dates';
 import { getGradeCourses } from '../utils/gradebook';
 import { getCourseColorStyle } from '../utils/courseColors';
+import GrowingField from './GrowingField';
 
 type PointForm = Omit<EarnedPoint, 'id'>;
 
@@ -123,7 +124,7 @@ export default function EarnedPointsView() {
             </label>
             <label className="text-xs font-medium text-ink">
               Concepto
-              <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.currentTarget.value }))} className="input-field mt-1.5" placeholder="Ej. Participación en clase" maxLength={120} required />
+              <GrowingField value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.currentTarget.value }))} className="input-field mt-1.5" placeholder="Ej. Participación en clase" maxLength={120} required />
             </label>
             <label className="text-xs font-medium text-ink">
               Fecha

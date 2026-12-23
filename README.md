@@ -1,4 +1,4 @@
-# JurisPlanner
+# Lunario
 
 Un planner para estudiantes de cualquier carrera: tareas, horario, cursos, notas, hábitos, tarjetas de repaso y música en un solo lugar.
 

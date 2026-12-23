@@ -9,7 +9,7 @@ export interface VideoPlayer {
 interface YouTubeApi {
   Player: new (node: HTMLElement, options: {
     videoId: string; width: string; height: string; playerVars: Record<string, string | number>;
-    events: { onReady: (event: { target: VideoPlayer }) => void; onStateChange: (event: { data: number }) => void; onError: (event: { data: number }) => void };
+    events: { onReady: (event: { target: VideoPlayer }) => void; onStateChange: (event: { data: number }) => void; onError: (event: { data: number }) => void; onAutoplayBlocked: () => void };
   }) => VideoPlayer;
 }
 declare global {
@@ -38,7 +38,10 @@ export function loadYouTube(): Promise<YouTubeApi> {
     window.onYouTubeIframeAPIReady = () => { if (window.YT) resolve(window.YT); };
     const script = document.createElement('script');
     script.src = 'https://www.youtube.com/iframe_api';
-    script.onerror = () => { script.remove(); api = null; reject(new Error('YouTube no respondió')); };
+    const fail = () => { script.remove(); api = null; reject(new Error('YouTube no respondió')); };
+    script.onerror = fail;
+    // Algunas redes no rechazan la conexión: la dejan esperando.
+    window.setTimeout(() => { if (!window.YT?.Player) fail(); }, 12_000);
     document.head.append(script);
   });
   return api;

@@ -8,8 +8,11 @@ import BackupReminder from './BackupReminder';
 import FirstSteps from './FirstSteps';
 import HomeCustomizer from './HomeCustomizer';
 import { HOME_BLOCKS, type HomeBlock } from '../utils/homeLayout';
+import DayProgress from './DayProgress';
+import PhraseBand from './PhraseBand';
 import HabitSky from './HabitSky';
 import HabitMark from './HabitMark';
+import { getMensaje, pickDaily } from '../data/mensajes';
 import { getTecnica } from '../data/tecnicas';
 import { getEmblem } from '../utils/career';
 import { formatDateLong, formatDateShort, getGreeting, getStreakCount, getToday } from '../utils/dates';
@@ -23,7 +26,10 @@ import { SOUNDS } from '../utils/sounds';
 import { getCourseColorStyle } from '../utils/courseColors';
 import { getCurrentTime, getWeekday, isClassInProgress, SCHEDULE_CLASS_TYPES, timeToMinutes } from '../utils/schedule';
 
+let greeted = false;
+
 interface HomeViewProps {
+  focusSessions: number;
   onNavigate: (tab: NavTab) => void;
   onReviewCards: () => void;
   onOpenSchedule: () => void;
@@ -34,9 +40,12 @@ interface HomeViewProps {
   onDismissInstallCard: () => void;
 }
 
-export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, inCloud, player, showInstallCard, onInstall, onDismissInstallCard }: HomeViewProps) {
+export default function HomeView({ focusSessions, onNavigate, onReviewCards, onOpenSchedule, inCloud, player, showInstallCard, onInstall, onDismissInstallCard }: HomeViewProps) {
   const { state, activeTheme } = useApp();
   const { toggleTask, toggleHabitToday, updateSettings } = useAppActions();
+  // El saludo se anima una vez por visita, no cada vez que se vuelve a Inicio.
+  const [greet] = useState(() => !greeted);
+  useEffect(() => { greeted = true; }, []);
   const [customizing, setCustomizing] = useState(false);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -76,19 +85,8 @@ export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, in
   const todayDone = todayTasks.filter((task) => task.completed).length + completedHabits;
   const music = player.current ?? player.songs.find((song) => song.favorita && isPlayable(song)) ?? player.songs.find(isPlayable) ?? SOUNDS[0];
   const visibleDeadlines = deadlines.slice(0, 5);
-  const phrase = state.frases.length
-    ? state.frases[(Number(today.slice(-2)) - 1) % state.frases.length]
-    : '';
+  const phrase = state.frases.length ? pickDaily(state.frases, today) : '';
   const dateLabel = formatDateLong(today);
-
-  const weeklySummary = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(`${today}T12:00:00`);
-    date.setDate(date.getDate() - (6 - index));
-    const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-    const taskDone = state.tasks.filter((task) => task.completed && task.dueDate === iso).length;
-    const habitDone = state.habits.filter((habit) => habit.completedDates.includes(iso)).length;
-    return { iso, label: new Intl.DateTimeFormat('es-PE', { weekday: 'short' }).format(date).replace(/\./g, '').toLowerCase(), done: taskDone + habitDone, total: state.tasks.filter((task) => task.dueDate === iso).length + state.habits.length };
-  });
 
   const blocks: Record<HomeBlock, ReactNode> = {
     clase: nextClass && nextClassCourse && (
@@ -202,7 +200,7 @@ export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, in
                   <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${habit.completed ? 'bg-primary-soft text-primary' : 'bg-soft text-muted'}`}>
                     {habit.completed ? <Check size={19} strokeWidth={1.5} aria-label="Completado" /> : <HabitMark value={habit.icon} size={19} />}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{habit.name}</span>
+                  <span className="min-w-0 flex-1 break-words text-sm font-medium text-ink">{habit.name}</span>
                   <span className="sr-only">{habit.completed ? 'Completado hoy' : 'Pendiente hoy'}</span>
                 </button>
               ))}
@@ -217,34 +215,8 @@ export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, in
           )}
         </section>
     ),
-    frase: phrase && (
-        <section className="card night-panel phrase-band">
-          <p className="font-serif italic">«{phrase}»</p>
-          <button type="button" className="btn-night" onClick={() => onNavigate('ajustes')}>Editar frases</button>
-        </section>
-    ),
-    semana: (state.tasks.length > 0 || state.habits.length > 0) && (
-        <section className="card">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="section-eyebrow">Vista semanal</p>
-            <h2 className="mt-1 text-2xl text-ink">Tu progreso</h2>
-          </div>
-          <button type="button" className="text-sm font-medium text-primary" onClick={() => onNavigate('semana')}>
-            Ver semana
-          </button>
-        </div>
-        <div className="grid grid-cols-7 gap-2">
-          {weeklySummary.map((day) => (
-            <div key={day.iso} className={`flex flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center ${day.iso === today ? 'bg-primary-soft' : 'bg-soft'}`}>
-              <span className="text-xs font-medium text-ink">{day.label}</span>
-              <DueMoon lit={day.total ? day.done / day.total : 0} size={44} className="habit-moon" />
-              <span className="text-xs text-ink">{day.total ? <>{day.done}<span className="sr-only"> de {day.total} hechos</span><span aria-hidden="true">/{day.total}</span></> : 'libre'}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-    ),
+    frase: <PhraseBand phrase={phrase} onEdit={() => onNavigate('ajustes')} />,
+    semana: (state.tasks.length > 0 || state.habits.length > 0) && <DayProgress state={state} today={today} focusSessions={focusSessions} onOpenWeek={() => onNavigate('semana')} />,
     musica: (
         <section className="card flex flex-wrap items-center gap-4">
         <button type="button" className="btn-primary grid h-14 w-14 shrink-0 place-items-center !rounded-full !p-0" onClick={() => (player.current ? player.toggle() : player.play(music))} aria-label={`${player.playing ? 'Pausar' : 'Reproducir'} ${music.titulo}`}>
@@ -270,7 +242,7 @@ export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, in
       <header className="home-hero mb-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="flex flex-col justify-center p-6 sm:p-9">
           <p className="outlook-soft text-sm">{dateLabel}</p>
-          <h1 className="mt-2">{getGreeting()}{name && `, ${name}`}</h1>
+          <h1 className={`mt-2 ${greet ? 'is-greeting' : ''}`}>{`${getGreeting()}${name && `, ${name}`}`.split(' ').map((word, index) => <span key={index} style={{ animationDelay: `${index * 0.09}s` }}>{word} </span>)}</h1>
           <p className="mt-4 max-w-md text-base leading-relaxed">
             {nextDeadline
               ? <>{getDueLabel(nextDays)} tienes <strong className="font-semibold">{nextDeadline.title}</strong>.</>
@@ -286,6 +258,7 @@ export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, in
               {todayDone === todayTotal ? 'Completaste todo lo de hoy: el campus está encendido.' : `Llevas ${todayDone} de ${todayTotal} por hoy. Cada avance enciende ventanas.`}
             </p>
           )}
+          <p className="daily-note"><span className="sr-only">Mensaje de hoy: </span>{getMensaje(today)}</p>
           <div className="mt-6 flex flex-wrap gap-2">
             <button type="button" className="btn-night is-lit" onClick={() => onNavigate('tareas')}>Ver mis plazos</button>
             {dueCards > 0 && (
@@ -310,7 +283,7 @@ export default function HomeView({ onNavigate, onReviewCards, onOpenSchedule, in
             </span>
             <div>
               <h2 className="text-sm font-semibold text-ink">Lleva tu espacio contigo</h2>
-              <p className="mt-1 text-xs text-muted">Instala JurisPlanner para abrirlo desde tu pantalla de inicio.</p>
+              <p className="mt-1 text-xs text-muted">Instala Lunario para abrirlo desde tu pantalla de inicio.</p>
             </div>
           </div>
           <div className="flex items-center gap-2">

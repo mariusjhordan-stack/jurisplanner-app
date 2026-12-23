@@ -6,6 +6,7 @@ import type { StudyNote } from '../types';
 import { formatDateLong, formatDateShort, getToday } from '../utils/dates';
 import { getGradeCourses } from '../utils/gradebook';
 import { getCourseColorStyle } from '../utils/courseColors';
+import GrowingField from './GrowingField';
 
 type NoteForm = Omit<StudyNote, 'id' | 'createdAt'>;
 
@@ -146,7 +147,7 @@ export default function StudyNotesView() {
 
           <label className="block text-xs font-medium text-ink">
             Título
-            <input
+            <GrowingField
               value={form.title}
               onChange={(event) => setForm((current) => ({ ...current, title: event.currentTarget.value }))}
               className="input-field mt-1.5"

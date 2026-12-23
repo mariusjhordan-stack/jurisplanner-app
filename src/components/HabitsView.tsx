@@ -20,12 +20,14 @@ import { useApp, useAppActions } from '../context/AppContext';
 import { formatDateLong, getToday, getStreakCount, getWeekDates } from '../utils/dates';
 import { addDays } from '../utils/deadlines';
 import EmptyScene from './EmptyScene';
+import HabitStats from './HabitStats';
 import HabitWeek from './HabitWeek';
 import PageHeader from './PageHeader';
 import HabitMark from './HabitMark';
 import EditDelete from './EditDelete';
 import type { Habit } from '../types';
 import { animateCompletion } from '../utils/completionAnimation';
+import GrowingField from './GrowingField';
 
 const HABIT_ICONS: { name: string; icon: LucideIcon }[] = [
   { name: 'Star', icon: Star },
@@ -107,14 +109,13 @@ export default function HabitsView() {
       {showForm && (
         <div className="card mb-4 animate-fade-in space-y-4">
           <h2 className="text-xl text-ink">{editing ? 'Editar hábito' : 'Nuevo hábito'}</h2>
-          <input
-            type="text"
+          <GrowingField
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Nombre del hábito..."
             className="input-field"
             autoFocus
-            onKeyDown={(e) => e.key === 'Enter' && handleSave()}
+            onEnter={handleSave}
             aria-label="Nombre del hábito"
           />
           <div>
@@ -214,6 +215,8 @@ export default function HabitsView() {
           );
         })}
       </div>
+
+      {state.habits.length > 0 && <HabitStats habits={state.habits} today={today} />}
 
       {state.habits.length === 0 && (
         <EmptyScene

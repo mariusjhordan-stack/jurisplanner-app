@@ -6,6 +6,7 @@ import type { CaseBrief } from '../types';
 import { getCourseColorStyle } from '../utils/courseColors';
 import type { GradeCourse } from '../utils/gradebook';
 import EmptyScene from './EmptyScene';
+import GrowingField from './GrowingField';
 
 const SECTIONS = [
   { key: 'facts', label: 'Hechos', help: '¿Qué pasó y entre quiénes?' },
@@ -40,8 +41,8 @@ export default function CasesPanel({ courses }: { courses: GradeCourse[] }) {
   if (draft) {
     return (
       <form onSubmit={save} className="card grid gap-5 sm:grid-cols-2 sm:!p-7">
-        <label className="field-label !mb-0">Caso<input autoFocus required value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} className="input-field mt-2 !font-normal" /></label>
-        <label className="field-label !mb-0">Expediente o sentencia<input value={draft.reference} onChange={(event) => setDraft({ ...draft, reference: event.target.value })} className="input-field mt-2 !font-normal" /></label>
+        <label className="field-label !mb-0">Caso<GrowingField autoFocus required value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} className="input-field mt-2 !font-normal" /></label>
+        <label className="field-label !mb-0">Expediente o sentencia<GrowingField value={draft.reference} onChange={(event) => setDraft({ ...draft, reference: event.target.value })} className="input-field mt-2 !font-normal" /></label>
         <label className="field-label !mb-0 sm:col-span-2">Curso<select value={draft.courseId ?? ''} onChange={(event) => setDraft({ ...draft, courseId: event.target.value || null })} className="input-field mt-2 !font-normal"><option value="">Sin curso</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}</select></label>
         {SECTIONS.map(({ key, label, help }) => (
           <label key={key} className="field-label !mb-0">{label}<span className="block text-sm font-normal text-muted">{help}</span><textarea value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} className="input-field mt-2 min-h-36 !font-normal" /></label>

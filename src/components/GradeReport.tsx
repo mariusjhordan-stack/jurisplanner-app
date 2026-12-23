@@ -34,7 +34,7 @@ export default function GradeReport({ courses, average }: { courses: GradeCourse
           </section>
         );
       })}
-      <footer>Hecho con los datos registrados en JurisPlanner. No es un documento oficial.</footer>
+      <footer>Hecho con los datos registrados en Lunario. No es un documento oficial.</footer>
     </div>,
     document.body,
   );

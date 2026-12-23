@@ -8,6 +8,10 @@ import { SOUNDS } from '../utils/sounds';
 
 const MEMORY_KEY = 'jurisplanner-player';
 const MAX_RECONNECTS = 6;
+/** Una canción que no llega a empezar se reintenta: el catálogo rechaza a ratos las redes compartidas. */
+const MAX_FIRST_TRIES = 2;
+const MAX_SKIPS = 4;
+const PATIENCE = 14_000;
 
 export type RepeatMode = 'todas' | 'una' | 'no';
 interface Memory { lastId: number | null; volume: number; shuffle: boolean; repeat: RepeatMode }
@@ -21,7 +25,7 @@ function readMemory(): Memory {
   }
   return {
     lastId: typeof saved.lastId === 'number' ? saved.lastId : null,
-    volume: typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : 0.8,
+    volume: typeof saved.volume === 'number' && saved.volume >= 0.05 && saved.volume <= 1 ? saved.volume : 0.8,
     shuffle: saved.shuffle === true,
     repeat: saved.repeat === 'una' || saved.repeat === 'no' ? saved.repeat : 'todas',
   };
@@ -46,6 +50,13 @@ export default function usePlayer() {
   const reconnects = useRef(0);
   const failures = useRef(0);
   const reconnectTimer = useRef<number | undefined>(undefined);
+  const watchdog = useRef<number | undefined>(undefined);
+  const onFailure = useRef(() => {});
+  /** Si el audio no llega a tiempo cuenta como fallo, en vez de cargar para siempre. */
+  const watch = useCallback(() => {
+    window.clearTimeout(watchdog.current);
+    watchdog.current = window.setTimeout(() => onFailure.current(), PATIENCE);
+  }, []);
 
   const songs = state.songs;
   const library = useMemo(() => songs.filter(isPlayable), [songs]);
@@ -55,9 +66,11 @@ export default function usePlayer() {
     [currentId, library, preview],
   );
 
-  const play = useCallback(async (song: Song) => {
+  const play = useCallback(async (song: Song, retrying = false) => {
     const turn = ++attempt.current;
     window.clearTimeout(reconnectTimer.current);
+    window.clearTimeout(watchdog.current);
+    if (!retrying) reconnects.current = 0;
     setError('');
     setLoading(true);
     setCurrentId(song.id);
@@ -87,11 +100,13 @@ export default function usePlayer() {
       audio.src = typeof source === 'string' ? source : objectUrl.current;
       audio.loop = song.url.startsWith('sonido:');
       loadedKey.current = `${song.id}|${song.url}`;
+      if (typeof source === 'string') watch();
       await audio.play();
     } catch (reason) {
       if (turn !== attempt.current) return;
       // Los fallos de carga llegan también por el evento «error», que decide si reconectar.
       if (reason instanceof DOMException && reason.name === 'NotAllowedError') {
+        window.clearTimeout(watchdog.current);
         setLoading(false);
         setError('Toca reproducir para empezar.');
       } else if (!audio.error && !(reason instanceof DOMException && reason.name === 'AbortError')) {
@@ -99,7 +114,7 @@ export default function usePlayer() {
         setError('No se pudo abrir esta canción.');
       }
     }
-  }, []);
+  }, [watch]);
 
   const step = useCallback((offset: number) => {
     if (!queue.length) return;
@@ -121,9 +136,10 @@ export default function usePlayer() {
     if (!audio.paused || loading) {
       attempt.current += 1;
       window.clearTimeout(reconnectTimer.current);
+      window.clearTimeout(watchdog.current);
       audio.pause();
       setLoading(false);
-    } else if (loadedKey.current === `${current.id}|${current.url}` && !audio.error && Number.isFinite(audio.duration)) {
+    } else if (loadedKey.current === `${current.id}|${current.url}` && !audio.error && (Number.isFinite(audio.duration) || !current.url.startsWith('https:'))) {
       void audio.play().catch(() => setError('No se pudo seguir. Vuelve a tocar reproducir.'));
     } else {
       // Una radio en pausa se abre de nuevo para escuchar el directo y no lo que quedó guardado.
@@ -134,6 +150,7 @@ export default function usePlayer() {
   const close = useCallback(() => {
     attempt.current += 1;
     window.clearTimeout(reconnectTimer.current);
+    window.clearTimeout(watchdog.current);
     audio.pause();
     audio.removeAttribute('src');
     loadedKey.current = '';
@@ -154,6 +171,7 @@ export default function usePlayer() {
   useEffect(() => () => {
     audio.pause();
     window.clearTimeout(reconnectTimer.current);
+    window.clearTimeout(watchdog.current);
   }, []);
 
   useEffect(() => {
@@ -179,47 +197,67 @@ export default function usePlayer() {
     } else if (memory.repeat === 'todas' || memory.shuffle || !isLast) step(1);
   }, [currentId, memory.repeat, memory.shuffle, queue, step]);
 
+  const fail = useCallback(() => {
+    if (!current || !audio.getAttribute('src')) return;
+    window.clearTimeout(watchdog.current);
+    setPlaying(false);
+    const isLink = current.url.startsWith('https:');
+    const started = audio.currentTime > 0;
+    if (isLink && navigator.onLine && reconnects.current < (started ? MAX_RECONNECTS : MAX_FIRST_TRIES)) {
+      reconnects.current += 1;
+      setLoading(true);
+      setError(started ? 'Se cortó la señal. Reconectando…' : 'La canción tarda en llegar. Probando de nuevo…');
+      reconnectTimer.current = window.setTimeout(() => void play(current, true), 1500 * reconnects.current);
+      return;
+    }
+    audio.pause();
+    failures.current += 1;
+    setLoading(false);
+    if (!isLink) {
+      setError('El navegador no puede leer este archivo.');
+    } else if (!navigator.onLine) {
+      setError('No hay internet. Los sonidos de fondo sí funcionan.');
+      return;
+    } else if (failures.current >= Math.min(queue.length, MAX_SKIPS)) {
+      setError('La música no llega con esta conexión. Prueba con datos móviles o con un sonido de fondo.');
+      return;
+    } else {
+      setError('Esta canción no abre ahora. Pasando a la siguiente…');
+    }
+    if (queue.length > 1 && failures.current < queue.length && queue.some((song) => song.id === current.id)) {
+      reconnectTimer.current = window.setTimeout(() => step(1), 1800);
+    }
+  }, [current, play, queue, step]);
+  useEffect(() => { onFailure.current = fail; }, [fail]);
+
   useEffect(() => {
     const events: Record<string, () => void> = {
       playing: () => {
+        window.clearTimeout(watchdog.current);
         reconnects.current = 0;
         failures.current = 0;
         setPlaying(true);
         setLoading(false);
         setError('');
       },
-      waiting: () => setLoading(true),
+      waiting: () => {
+        setLoading(true);
+        if (current?.url.startsWith('https:')) watch();
+      },
       pause: () => setPlaying(false),
       ended: finish,
-      error: () => {
-        if (!current || !audio.getAttribute('src')) return;
-        setPlaying(false);
-        const isLink = current.url.startsWith('https:');
-        if (isLink && navigator.onLine && reconnects.current < MAX_RECONNECTS && audio.currentTime > 0) {
-          reconnects.current += 1;
-          setLoading(true);
-          setError('Se cortó la señal. Reconectando…');
-          reconnectTimer.current = window.setTimeout(() => void play(current), 1500 * reconnects.current);
-          return;
-        }
-        failures.current += 1;
-        setLoading(false);
-        setError(isLink ? 'Este enlace no tiene un audio que se pueda reproducir ahora.' : 'El navegador no puede leer este archivo.');
-        if (queue.length > 1 && failures.current < queue.length && queue.some((song) => song.id === current.id)) {
-          reconnectTimer.current = window.setTimeout(() => step(1), 1800);
-        }
-      },
+      error: () => onFailure.current(),
     };
     Object.entries(events).forEach(([name, handler]) => audio.addEventListener(name, handler));
     return () => Object.entries(events).forEach(([name, handler]) => audio.removeEventListener(name, handler));
-  }, [current, finish, play, queue, step]);
+  }, [current, finish, watch]);
 
   // Controles de la pantalla de bloqueo y del teclado.
   useEffect(() => {
     if (!('mediaSession' in navigator)) return undefined;
     const session = navigator.mediaSession;
     session.metadata = current
-      ? new MediaMetadata({ title: current.titulo, artist: current.artista, album: 'JurisPlanner', artwork: [current.portada ? { src: current.portada, sizes: '480x480' } : { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] })
+      ? new MediaMetadata({ title: current.titulo, artist: current.artista, album: 'Lunario', artwork: [current.portada ? { src: current.portada, sizes: '480x480' } : { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] })
       : null;
     session.playbackState = !current ? 'none' : playing ? 'playing' : 'paused';
     const many = queue.length > 1;
@@ -235,9 +273,17 @@ export default function usePlayer() {
       videoPlayer.current = player;
       player.setVolume(memory.volume * 100);
       setLoading(false);
+      reconnectTimer.current = window.setTimeout(video.blocked, 3500);
+    },
+    /** El navegador no deja empezar solo: hace falta un toque sobre el propio video. */
+    blocked: () => {
+      setLoading(false);
+      setPlaying(false);
+      setError('Toca el video para que empiece a sonar.');
     },
     // Estados de YouTube: 0 terminó, 1 suena, 2 en pausa, 3 cargando.
     change: (value: number) => {
+      if (value === 1 || value === 2 || value === 3) window.clearTimeout(reconnectTimer.current);
       if (value === 0) { setPlaying(false); finish(); }
       if (value === 1) { failures.current = 0; setError(''); setPlaying(true); setLoading(false); }
       if (value === 2) setPlaying(false);
@@ -246,7 +292,7 @@ export default function usePlayer() {
     fail: (code: number) => {
       setPlaying(false);
       setLoading(false);
-      setError(code === 101 || code === 150 ? 'Este video no se puede reproducir fuera de YouTube. Búscalo en el catálogo.' : 'YouTube no pudo abrir este video.');
+      setError(code === 101 || code === 150 ? 'Este video no se puede reproducir fuera de YouTube. Búscalo en el catálogo.' : 'YouTube no abre en esta conexión. Prueba con el catálogo o con datos móviles.');
       failures.current += 1;
       if (queue.length > 1 && failures.current < queue.length) reconnectTimer.current = window.setTimeout(() => step(1), 3500);
     },

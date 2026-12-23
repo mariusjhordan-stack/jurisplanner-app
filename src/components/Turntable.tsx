@@ -34,7 +34,7 @@ export default function Turntable({ spinning, loaded, title, cover }: TurntableP
           <circle cx="166" cy="157" r="44" fill="var(--primary-soft)" />
           <circle cx="166" cy="157" r="37" fill="none" stroke="var(--primary)" strokeOpacity=".45" />
           <path d="M172 134a24 24 0 1 0 17 38 20 20 0 0 1-17-38Z" fill="var(--primary)" />
-          {cover && <image href={cover} x="114" y="105" width="104" height="104" preserveAspectRatio="xMidYMid slice" clipPath="url(#label)" />}
+          {cover && <image key={cover} className="deck-cover" href={cover} x="114" y="105" width="104" height="104" preserveAspectRatio="xMidYMid slice" clipPath="url(#label)" />}
           <circle cx="166" cy="157" r="4" fill="#141116" />
         </g>
       </g>

@@ -45,7 +45,7 @@ export default function OnboardingScreen({ cloud }: { cloud: CloudController }) 
     try {
       await replaceAppData({ ...parseBackup(JSON.parse(await selected.text())), onboardingDone: true });
     } catch {
-      setError('Ese archivo no es una copia de JurisPlanner.');
+      setError('Ese archivo no es una copia de Lunario.');
     }
   };
 

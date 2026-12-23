@@ -18,6 +18,7 @@ import useFocusTimer from './hooks/useFocusTimer';
 import CalendarView from './components/CalendarView';
 import NotesView from './components/NotesView';
 import StudyView, { type StudySection } from './components/StudyView';
+import Celebration from './components/Celebration';
 import Ambience from './components/Ambience';
 import PlayerBar from './components/PlayerBar';
 import UndoToast from './components/UndoToast';
@@ -221,6 +222,7 @@ function AppContent() {
     switch (activeTab) {
       case 'inicio': return (
         <HomeView
+          focusSessions={focusTimer.sessionsToday}
           onNavigate={navigateToTab}
           onReviewCards={openCards}
           onOpenSchedule={() => { setWeekTargetDate(null); setWeekMode('schedule'); openTab('semana'); }}
@@ -311,6 +313,7 @@ export default function App() {
     <AppProvider>
       <AppContent />
       <Ambience />
+      <Celebration />
     </AppProvider>
   );
 }

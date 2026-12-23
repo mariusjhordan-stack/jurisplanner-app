@@ -1,6 +1,6 @@
 {
-  "name": "JurisPlanner",
-  "short_name": "JurisPlanner",
+  "name": "Lunario",
+  "short_name": "Lunario",
   "description": "Tu organizador personal 🌙",
   "start_url": "/",
   "display": "standalone",

@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useApp, useAppActions } from '../context/AppContext';
 import { formatDateLong, formatDateShort } from '../utils/dates';
 import { calculateLegalDeadline } from '../utils/legalDeadlines';
+import GrowingField from './GrowingField';
 
 export default function LegalCalculator({ today }: { today: string }) {
   const { state } = useApp();
@@ -44,7 +45,7 @@ export default function LegalCalculator({ today }: { today: string }) {
               <p className="mt-5 text-sm leading-relaxed">El conteo empieza al día siguiente de la notificación.{weekend > 0 ? ` Se saltaron ${weekend} ${weekend === 1 ? 'día' : 'días'} de fin de semana.` : ''}</p>
               {holidays.length > 0 && <ul className="mt-3 space-y-1 text-sm">{holidays.map(({ date, reason }) => <li key={date}><strong>{formatDateShort(date)}</strong> {reason}</li>)}</ul>}
               <form className="mt-6 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); addTask({ title: title.trim() || 'Plazo legal', completed: false, dueDate: result.date, priority: 'alta', tagId: 'personal' }); setTitle(''); setSaved('Guardado en Tareas.'); }}>
-                <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Nombre del plazo" aria-label="Nombre del plazo" className="input-field min-w-0 flex-1 basis-40" />
+                <GrowingField value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Nombre del plazo" aria-label="Nombre del plazo" className="input-field min-w-0 flex-1 basis-40" />
                 <button type="submit" className="btn-night is-lit">Guardar en Tareas</button>
               </form>
               {saved && <p role="status" className="mt-2 text-sm">{saved}</p>}

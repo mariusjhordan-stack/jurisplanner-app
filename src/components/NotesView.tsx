@@ -10,6 +10,7 @@ import GradeReport from './GradeReport';
 import PageHeader from './PageHeader';
 import StudyNotesView from './StudyNotesView';
 import EarnedPointsView from './EarnedPointsView';
+import GrowingField from './GrowingField';
 
 const EVALUATION_TYPES: { value: EvaluationType; label: string }[] = [
   { value: 'practica', label: 'Práctica' },
@@ -293,7 +294,7 @@ export default function NotesView({ onNavigate }: { onNavigate: (tab: NavTab) =>
             </label>
             <label className="text-xs font-medium text-ink sm:col-span-2 lg:col-span-1">
               Nombre
-              <input value={form.name} onChange={(event) => updateFormField('name', event.currentTarget.value)} className="input-field mt-1.5" placeholder="Ej. Práctica de lectura" required maxLength={100} />
+              <GrowingField value={form.name} onChange={(event) => updateFormField('name', event.currentTarget.value)} className="input-field mt-1.5" placeholder="Ej. Práctica de lectura" required maxLength={100} />
             </label>
             <label className="text-xs font-medium text-ink">
               Tipo

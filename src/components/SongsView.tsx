@@ -113,20 +113,20 @@ export default function SongsView({ player }: { player: PlayerController }) {
         subtitle="Pon algo y sigue con lo tuyo: no deja de sonar al cambiar de sección."
         action={<button type="button" className="btn-primary inline-flex items-center gap-2 text-sm" aria-expanded={Boolean(adding)} onClick={() => { setEditing(null); setAdding(adding ? null : 'files'); }}><Plus size={16} aria-hidden="true" /> Añadir música</button>}
       >
-        <div className="grid items-center gap-6 md:grid-cols-2">
+        <div className="deck">
           <Turntable spinning={playing} loaded={Boolean(current)} title={featured.titulo} cover={featured.portada} />
           <div className="min-w-0">
             <p className="outlook-soft text-sm">{current ? (playing ? 'Sonando ahora' : 'En el tocadiscos') : 'Listo para sonar'}</p>
-            <h2 className="mt-1 break-words text-4xl leading-tight sm:text-5xl">{featured.titulo}</h2>
-            {featured.artista && <p className="mt-1 text-lg">{featured.artista}</p>}
-            {featured.nota_personal && <p className="outlook-soft mt-4 max-w-sm leading-relaxed">{featured.nota_personal}</p>}
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              {current && player.hasMany && <button type="button" className="btn-night" onClick={player.previous} aria-label="Disco anterior"><SkipBack size={17} aria-hidden="true" /></button>}
+            <h2 className="mt-1 break-words text-2xl leading-tight sm:text-3xl">{featured.titulo}</h2>
+            {featured.artista && <p className="outlook-soft mt-1 text-sm">{featured.artista}</p>}
+            {featured.nota_personal && <p className="outlook-soft mt-2 max-w-sm text-sm leading-relaxed">{featured.nota_personal}</p>}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {current && player.hasMany && <button type="button" className="btn-night deck-step" onClick={player.previous} aria-label="Disco anterior"><SkipBack size={17} aria-hidden="true" /></button>}
               <button type="button" className="btn-night is-lit" onClick={() => (current ? player.toggle() : player.play(featured))}>
                 {playing ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
                 {playing ? 'Pausar' : current ? 'Seguir' : 'Reproducir'}
               </button>
-              {current && player.hasMany && <button type="button" className="btn-night" onClick={player.next} aria-label="Disco siguiente"><SkipForward size={17} aria-hidden="true" /></button>}
+              {current && player.hasMany && <button type="button" className="btn-night deck-step" onClick={player.next} aria-label="Disco siguiente"><SkipForward size={17} aria-hidden="true" /></button>}
             </div>
           </div>
         </div>
@@ -168,6 +168,16 @@ export default function SongsView({ player }: { player: PlayerController }) {
       )}
 
       {songs.length > 0 && shelf}
+
+      <details className="help-note">
+        <summary>¿No te suena la música?</summary>
+        <ul>
+          <li>Sube el volumen del dispositivo y quita el modo silencio.</li>
+          <li>En el celular, un enlace de YouTube puede pedir que toques el video una vez.</li>
+          <li>En redes compartidas, como la de la universidad, el catálogo limita cuántas canciones entrega. Espera un momento o usa tus datos móviles.</li>
+          <li>Los sonidos para concentrarte y tus archivos funcionan sin internet.</li>
+        </ul>
+      </details>
 
       <MusicCatalog key={lookup} initial={lookup} player={player} saved={songs} onSave={(song) => add([song])} />
 

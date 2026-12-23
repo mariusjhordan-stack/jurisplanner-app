@@ -181,7 +181,7 @@ export default function NavBar({ activeTab, onTabChange, onCollapseChange, onOpe
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
               <MoonStar size={21} strokeWidth={1.5} aria-hidden="true" />
             </span>
-            {!collapsed && <h1 className="truncate font-serif text-lg font-medium text-ink">JurisPlanner</h1>}
+            {!collapsed && <h1 className="truncate font-serif text-lg font-medium text-ink">Lunario</h1>}
           </div>
           {!collapsed && (
             <button

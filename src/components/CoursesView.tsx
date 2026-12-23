@@ -9,6 +9,7 @@ import CourseFiles from './CourseFiles';
 import EditDelete from './EditDelete';
 import EmptyScene from './EmptyScene';
 import PageHeader from './PageHeader';
+import GrowingField from './GrowingField';
 
 type Panel = { kind: 'course'; tag: Tag | null } | { kind: 'list' } | null;
 const MAX_CYCLE = 20;
@@ -169,13 +170,13 @@ function CourseForm({ tag, cycle, defaultColor, onSave, onCancel }: { tag: Tag |
   return (
     <form onSubmit={save} className="card mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <h2 className="text-xl text-ink sm:col-span-2 lg:col-span-4">{tag ? `Editar ${isPersonal ? 'etiqueta' : 'curso'}` : 'Nuevo curso'}</h2>
-      <label className="field-label !mb-0 sm:col-span-2">Nombre<input autoFocus required maxLength={120} className="input-field mt-2 !font-normal" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
+      <label className="field-label !mb-0 sm:col-span-2">Nombre<GrowingField autoFocus required maxLength={120} className="input-field mt-2 !font-normal" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
       {!isPersonal && (
         <>
           <CycleSelect value={form.cycle} onChange={(value) => setForm({ ...form, cycle: value })} />
           <label className="field-label !mb-0">Créditos (opcional)<input type="number" min="0" max="60" step="0.5" className="input-field mt-2 !font-normal" value={form.credits} onChange={(event) => setForm({ ...form, credits: event.target.value })} /></label>
           <label className="field-label !mb-0 sm:col-span-1 lg:col-span-2">Código (opcional)<input maxLength={30} className="input-field mt-2 !font-normal" value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} /></label>
-          <label className="field-label !mb-0 sm:col-span-1 lg:col-span-2">Requisito (opcional)<input maxLength={120} className="input-field mt-2 !font-normal" value={form.requirement} onChange={(event) => setForm({ ...form, requirement: event.target.value })} /></label>
+          <label className="field-label !mb-0 sm:col-span-1 lg:col-span-2">Requisito (opcional)<GrowingField maxLength={120} className="input-field mt-2 !font-normal" value={form.requirement} onChange={(event) => setForm({ ...form, requirement: event.target.value })} /></label>
         </>
       )}
       <fieldset className="sm:col-span-2 lg:col-span-4">

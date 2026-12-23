@@ -21,6 +21,7 @@ export default function VideoStage({ videoId, video }: { videoId: string; video:
         events: {
           onReady: ({ target }) => { if (active) handlers.current.ready(target); },
           onStateChange: ({ data }) => { if (active) handlers.current.change(data); },
+          onAutoplayBlocked: () => { if (active) handlers.current.blocked(); },
           onError: ({ data }) => { if (active) handlers.current.fail(data); },
         },
       });

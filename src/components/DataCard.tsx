@@ -34,7 +34,7 @@ export default function DataCard({ onExport, onShare, lastBackup, message, inClo
       setIncoming(parseBackup(JSON.parse(await file.text())));
     } catch (error) {
       setIncoming(null);
-      setNote(error instanceof SyntaxError ? 'Ese archivo no es una copia de JurisPlanner.' : error instanceof Error ? error.message : 'No se pudo leer la copia.');
+      setNote(error instanceof SyntaxError ? 'Ese archivo no es una copia de Lunario.' : error instanceof Error ? error.message : 'No se pudo leer la copia.');
     } finally {
       if (input.current) input.current.value = '';
     }

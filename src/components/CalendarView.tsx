@@ -24,6 +24,7 @@ import DayNote from './DayNote';
 import { animateCompletion } from '../utils/completionAnimation';
 import { getHoliday } from '../utils/legalDeadlines';
 import { getGradeCourses } from '../utils/gradebook';
+import GrowingField from './GrowingField';
 
 interface CalendarViewProps {
   onNavigateToWeek: (date: string) => void;
@@ -381,9 +382,8 @@ export default function CalendarView({ onNavigateToWeek, onNavigateToNotes }: Ca
                 ))}
               </div>
               <label className="sr-only" htmlFor="calendar-item-title">Nombre del elemento</label>
-              <input
+              <GrowingField
                 id="calendar-item-title"
-                type="text"
                 value={title}
                 onChange={(event) => setTitle(event.currentTarget.value)}
                 placeholder={itemType === 'event' ? 'Nombre del evento' : 'Nombre de la tarea'}

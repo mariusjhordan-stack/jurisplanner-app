@@ -54,7 +54,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isDayNotes(value: unknown): value is Record<string, string> {
   return isRecord(value) && Object.entries(value).every(([date, note]) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-    if (!match || typeof note !== 'string' || note.length > 160 || /[\r\n]/.test(note)) return false;
+    if (!match || typeof note !== 'string' || note.length > 400 || /[\r\n]/.test(note)) return false;
     const [, year, month, day] = match.map(Number);
     const parsed = new Date(Date.UTC(year, month - 1, day));
     return parsed.getUTCFullYear() === year
