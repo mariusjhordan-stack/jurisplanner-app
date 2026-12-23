@@ -56,6 +56,8 @@ function AppContent() {
     && !/(EdgA?|OPR|SamsungBrowser)/i.test(userAgent);
   const appleMobile = /iPhone|iPad|iPod/i.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+  // Al terminar la bienvenida, Inicio empieza desde arriba.
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [state.onboardingDone]);
   useEffect(() => {
     const timer = window.setInterval(() => setToday(getToday()), 60_000);
     return () => window.clearInterval(timer);
